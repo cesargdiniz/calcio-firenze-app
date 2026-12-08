@@ -182,6 +182,9 @@ void main() {
     await tester.tap(find.byType(EscudoClicavel).first);
     await tester.pumpAndSettle();
     expect(find.text('Títulos'), findsOneWidget);
+    expect(find.text('Elenco'), findsOneWidget);
+    // O gráfico vem depois do elenco.
+    await tester.scrollUntilVisible(find.text('Evolução na tabela · 1º turno'), 300);
     expect(find.text('Evolução na tabela · 1º turno'), findsOneWidget);
     expect(find.byType(GraficoEvolucao), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Destaques da temporada'), 200);
