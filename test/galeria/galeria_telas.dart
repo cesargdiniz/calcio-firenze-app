@@ -473,6 +473,33 @@ void main() {
       await _abrir(t, '/participante/time', sessao: _rafael, usuarios: aprovado);
       await _capturar(t, '14_participante_meu_time');
     });
+    _tela('14n dirigente muda o número', (t) async {
+      final dirigente = {
+        'u1': Usuario(
+          uid: 'u1',
+          email: 'rafael@exemplo.com',
+          nome: 'Rafael Souza',
+          vinculos: const [
+            Vinculo(
+              temporadaId: 'master-2027',
+              pessoaId: 'rafael-souza',
+              timeId: 'SAM',
+              papel: Papel.dirigente,
+              status: StatusVinculo.aprovado,
+            ),
+          ],
+        ),
+      };
+      await _abrir(t, '/participante/time', sessao: _rafael, usuarios: dirigente);
+      await t.ensureVisible(find.byIcon(Icons.edit_rounded).first);
+      await t.pumpAndSettle();
+      await _capturar(t, '14n_dirigente_numeros');
+      await t.tap(find.byIcon(Icons.edit_rounded).first);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).last, '10');
+      await t.pump();
+      await _capturar(t, '14o_dirigente_numero_dialogo');
+    });
     _tela('16a avisos do atleta', (t) async {
       await _abrir(t, '/participante/avisos', sessao: _rafael, usuarios: aprovado);
       await _capturar(t, '16a_participante_avisos');
