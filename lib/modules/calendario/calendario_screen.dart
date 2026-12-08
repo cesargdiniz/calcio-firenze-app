@@ -407,6 +407,11 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
     setState(() => separado ? _desmembrados.remove(dia) : _desmembrados.add(dia));
   }
 
+  /// Título dos meses: ocupa o espaço que sobra no celular; no computador,
+  /// largura fixa.
+  static Widget _ajustar(bool estreito, Widget texto) =>
+      estreito ? Expanded(child: texto) : SizedBox(width: 320, child: texto);
+
   /// Seta abaixo da grade: mostra (ou esconde) os dois meses seguintes.
   /// Arrastando uma etiqueta, parar sobre ela também abre os meses.
   Widget _setaVertical() {
@@ -648,31 +653,43 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
             ),
           ],
         ),
-        Row(
-          children: [
-            seta(
-              Icons.chevron_left_rounded,
-              widget.editavel ? 'Mês anterior' : 'Meses anteriores',
-              _mes > 1 ? (_mes - passo).clamp(1, 11) : null,
-            ),
-            SizedBox(
-              width: 320,
-              child: Text(
-                _quatro && _mes < 12
-                    ? '${_meses[_mes - 1]} a ${_meses[(_mes + 3).clamp(1, 12) - 1]} de $_ano'
-                    : '${_meses[_mes - 1]} e ${_meses[_mes]} de $_ano',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.tituloSecao,
-              ),
-            ),
-            seta(
-              Icons.chevron_right_rounded,
-              widget.editavel ? 'Próximo mês' : 'Próximos meses',
-              _mes < 11 ? (_mes + passo).clamp(1, 11) : null,
-            ),
-            const Spacer(),
-            const _LegendaFeriado(),
-          ],
+        LayoutBuilder(
+          builder: (context, c) {
+            final estreito = c.maxWidth < 640;
+            final navegacao = Row(
+              mainAxisSize: estreito ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                seta(
+                  Icons.chevron_left_rounded,
+                  widget.editavel ? 'Mês anterior' : 'Meses anteriores',
+                  _mes > 1 ? (_mes - passo).clamp(1, 11) : null,
+                ),
+                _ajustar(
+                  estreito,
+                  Text(
+                    _quatro && _mes < 12
+                        ? '${_meses[_mes - 1]} a ${_meses[(_mes + 3).clamp(1, 12) - 1]} de $_ano'
+                        : '${_meses[_mes - 1]} e ${_meses[_mes]} de $_ano',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.tituloSecao,
+                  ),
+                ),
+                seta(
+                  Icons.chevron_right_rounded,
+                  widget.editavel ? 'Próximo mês' : 'Próximos meses',
+                  _mes < 11 ? (_mes + passo).clamp(1, 11) : null,
+                ),
+              ],
+            );
+            // Estreito (celular): a legenda dos feriados vai para baixo.
+            if (estreito) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [navegacao, const SizedBox(height: AppSpacing.sm), const _LegendaFeriado()],
+              );
+            }
+            return Row(children: [navegacao, const Spacer(), const _LegendaFeriado()]);
+          },
         ),
       ],
       principal: [
@@ -841,6 +858,10 @@ class _GradeMes extends StatelessWidget {
     final VoidCallback? aoTocar =
         abrir == null || todos.length < 2 ? null : () => abrir(dia, todos);
     final domingo = dia.weekday == DateTime.sunday;
+    // Celular: a célula tem uns 40 px; as etiquetas encolhem para caber.
+    final estreito = MediaQuery.sizeOf(context).width < 640;
+    Widget caber(Widget w) =>
+        estreito ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: w) : w;
     final rotulo = [
       if (feriado != null) feriado.nome,
       for (final MapEntry(key: c, value: l) in jogos.entries)
@@ -850,8 +871,8 @@ class _GradeMes extends StatelessWidget {
       label: '${dia.day}${rotulo.isEmpty ? '' : ': ${rotulo.join(', ')}'}',
       excludeSemantics: onMover == null,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 76),
-        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+        constraints: BoxConstraints(minHeight: estreito ? 56 : 76),
+        padding: estreito ? const EdgeInsets.all(3) : const EdgeInsets.fromLTRB(8, 6, 8, 6),
         decoration: BoxDecoration(
           color: feriado != null && !feriado.oficial ? AppColors.vermelhoSuave : AppColors.cartao,
           borderRadius: AppRadius.botao,
@@ -881,16 +902,18 @@ class _GradeMes extends StatelessWidget {
               children: [
                 for (final MapEntry(key: c, value: l) in jogos.entries)
                   if (onMover == null)
-                    _Selo(c, '${c.sigla} ${l.length}')
+                    caber(_Selo(c, '${c.sigla} ${l.length}'))
                   else if (desmembrados.contains(dia) && l.length > 1)
                     for (final j in l)
-                      _SeloArrastavel(
-                        _Arraste(c, dia, [j]),
-                        texto: '${c.sigla} ${_hora(j.inicio)}',
-                        onTap: aoTocar,
+                      caber(
+                        _SeloArrastavel(
+                          _Arraste(c, dia, [j]),
+                          texto: '${c.sigla} ${_hora(j.inicio)}',
+                          onTap: aoTocar,
+                        ),
                       )
                   else
-                    _SeloArrastavel(_Arraste(c, dia, l), onTap: aoTocar),
+                    caber(_SeloArrastavel(_Arraste(c, dia, l), onTap: aoTocar)),
               ],
             ),
             if (feriado != null)
