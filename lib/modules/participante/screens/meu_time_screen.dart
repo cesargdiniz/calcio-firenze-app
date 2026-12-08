@@ -2,6 +2,7 @@ import 'package:calcio_regras/calcio_regras.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/entities/temporada.dart';
 import '../../../domain/usecases/montar_situacao.dart';
 import '../../../shared/format.dart';
 import '../../../domain/entities/usuario.dart';

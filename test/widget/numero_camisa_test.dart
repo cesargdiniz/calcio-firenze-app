@@ -1,3 +1,4 @@
+import 'package:calcio_firenze/domain/entities/temporada.dart';
 import 'package:calcio_firenze/domain/entities/usuario.dart';
 import 'package:calcio_regras/calcio_regras.dart';
 import 'package:flutter_test/flutter_test.dart';
