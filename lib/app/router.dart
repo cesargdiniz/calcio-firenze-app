@@ -33,6 +33,7 @@ import '../modules/torcedor/screens/jogo_detalhe_screen.dart';
 import '../modules/torcedor/screens/jogos_screen.dart';
 import '../modules/torcedor/screens/suspensos_screen.dart';
 import '../modules/torcedor/torcedor_shell.dart';
+import '../modules/torcedor/widgets/times_da_categoria.dart';
 import '../shared/layout/lista_e_detalhe.dart';
 
 GoRoute _jogos(String base) => GoRoute(
@@ -82,6 +83,7 @@ GoRouter criarRouter({String initialLocation = '/'}) => GoRouter(
                   path: 'calendario',
                   builder: (_, _) => const CalendarioScreen(voltarPara: '/torcedor'),
                 ),
+                GoRoute(path: 'times', builder: (_, _) => const TimesTorcedorScreen()),
               ],
             ),
           ],

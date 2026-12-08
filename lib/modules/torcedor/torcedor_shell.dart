@@ -32,7 +32,9 @@ class TorcedorShell extends StatelessWidget {
   Widget _computador() {
     final atalho = rota.startsWith('/torcedor/campeoes')
         ? 0
-        : (rota.startsWith('/torcedor/calendario') ? 1 : -1);
+        : rota.startsWith('/torcedor/calendario')
+        ? 1
+        : (rota.startsWith('/torcedor/times') ? 2 : -1);
     return ComMenuLateral(
       menu: MenuLateral(
         itens: _itens,
@@ -52,6 +54,12 @@ class TorcedorShell extends StatelessWidget {
             'Calendário',
             (c) => c.go('/torcedor/calendario'),
             ativo: atalho == 1,
+          ),
+          AtalhoMenu(
+            Icons.groups_outlined,
+            'Times',
+            (c) => c.go('/torcedor/times'),
+            ativo: atalho == 2,
           ),
         ],
       ),

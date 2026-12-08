@@ -15,6 +15,7 @@ import '../../../shared/widgets/card_jogo.dart';
 import '../../../shared/widgets/logo_calcio.dart';
 import '../widgets/com_painel.dart';
 import '../widgets/tabela.dart';
+import '../widgets/times_da_categoria.dart';
 import 'time_screen.dart';
 
 /// T1 · Torcedor · Início
@@ -100,6 +101,8 @@ class InicioScreen extends StatelessWidget {
               compacta: true,
             ),
           ],
+          const TituloSecao('Times · elencos e estatísticas'),
+          TimesDaCategoria(painel: painel),
         ],
       );
     },
@@ -165,6 +168,10 @@ class _InicioLargo extends StatelessWidget {
           ),
       ],
       lateral: [
+        BlocoLargo(
+          titulo: 'Times · elencos e estatísticas',
+          child: TimesDaCategoria(painel: painel, emCartao: false),
+        ),
         BlocoLargo(
           titulo: 'Suspensos',
           acao: 'Ver lista',

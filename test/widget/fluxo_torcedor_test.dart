@@ -2,6 +2,7 @@ import 'package:calcio_firenze/domain/usecases/montar_painel.dart';
 import 'package:calcio_regras/calcio_regras.dart';
 import 'package:calcio_firenze/data/exemplo/temporada_exemplo.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'apoio.dart';
 
@@ -12,6 +13,7 @@ Future<void> abrirComoTorcedor(WidgetTester tester) async {
 }
 
 void main() {
+  _elencos();
   testWidgets('Splash leva a "Como você quer entrar?"', (tester) async {
     await abrirApp(tester);
     expect(find.text('Como você quer entrar?'), findsOneWidget);
@@ -93,5 +95,50 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(primeiro), findsWidgets, reason: categoria);
     }
+  });
+}
+
+void _elencos() {
+  testWidgets('Início: times abrem o elenco e o atleta abre a ficha', (tester) async {
+    await abrirComoTorcedor(tester);
+    await tester.scrollUntilVisible(
+      find.text('Times · elencos e estatísticas'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.bySemanticsLabel('Ver Sampdoria: elenco e campanha'));
+    await tester.tap(find.bySemanticsLabel('Ver Sampdoria: elenco e campanha'));
+    await tester.pumpAndSettle();
+    expect(find.text('Elenco'), findsOneWidget);
+
+    final dados = montarTemporadaExemplo();
+    final goleiro = dados.pessoas.firstWhere((p) => p.timeId == 'SAM' && p.goleiro);
+    await tester.scrollUntilVisible(
+      find.text(goleiro.nome.toUpperCase()),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text(goleiro.nome.toUpperCase()));
+    await tester.pumpAndSettle();
+    expect(find.text(goleiro.nome), findsOneWidget);
+    expect(find.text('Temporada'), findsOneWidget);
+    expect(find.text('Jogos com gol, cartão ou destaque'), findsOneWidget);
+  });
+
+  testWidgets('Estatísticas: tocar no artilheiro abre a ficha', (tester) async {
+    await abrirComoTorcedor(tester);
+    await tester.tap(find.text('Tabela'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Estatísticas'));
+    await tester.pumpAndSettle();
+    final dados = montarTemporadaExemplo();
+    final lider = artilharia(dados.partidas, turno: 1).first;
+    final pessoa = dados.pessoas.firstWhere((p) => p.id == lider.pessoaId);
+    await tester.ensureVisible(find.text(pessoa.nome.toUpperCase()));
+    await tester.tap(find.text(pessoa.nome.toUpperCase()));
+    await tester.pumpAndSettle();
+    expect(find.text(pessoa.nome), findsOneWidget);
+    expect(find.text('Temporada'), findsOneWidget);
   });
 }
