@@ -49,7 +49,7 @@ void main() {
     await t.tap(find.byIcon(Icons.edit_rounded).first);
     await t.pumpAndSettle();
 
-    await t.enterText(find.byType(TextField), '100');
+    await t.enterText(find.byType(TextField), '0');
     await t.pump();
     expect(find.text('Use um número de 1 a 99.'), findsOneWidget);
 
