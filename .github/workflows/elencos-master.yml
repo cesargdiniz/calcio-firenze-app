@@ -1,0 +1,26 @@
+name: Elencos Master 2027
+
+on:
+  push:
+    branches: [claude/elencos-master-2027]
+
+jobs:
+  elencos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+        working-directory: tool/elencos
+      - name: Elencos
+        working-directory: tool/elencos
+        env:
+          CONTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GRAVAR: 'false'
+        run: |
+          printf '%s' "$CONTA" > "$RUNNER_TEMP/conta.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/conta.json"
+          trap 'rm -f "$RUNNER_TEMP/conta.json"' EXIT
+          node gravar.js

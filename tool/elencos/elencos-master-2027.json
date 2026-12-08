@@ -1,0 +1,883 @@
+{
+ "UDI": [
+  {
+   "id": "udi-dirigente",
+   "nome": "Wendell",
+   "numero": 15,
+   "goleiro": false,
+   "dirigente": true
+  },
+  {
+   "id": "udi-1",
+   "nome": "França",
+   "numero": 1,
+   "goleiro": true,
+   "dirigente": false
+  },
+  {
+   "id": "udi-61",
+   "nome": "Darlan",
+   "numero": 61,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "udi-12",
+   "nome": "Willian",
+   "numero": 12,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "udi-3",
+   "nome": "Alvinho",
+   "numero": 3,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "udi-85",
+   "nome": "Jorge Afonso",
+   "numero": 85,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "udi-43",
+   "nome": "Zé Neto",
+   "numero": 43,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "udi-53",
+   "nome": "Elton Nunes",
+   "numero": 53,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "udi-82",
+   "nome": "Luciano Macedo",
+   "numero": 82,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "udi-25",
+   "nome": "Jadilson (Jajá)",
+   "numero": 25,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "udi-46",
+   "nome": "Wellington",
+   "numero": 46,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "udi-78",
+   "nome": "Marlon Brother",
+   "numero": 78,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "udi-24",
+   "nome": "Enéas (Bebeto)",
+   "numero": 24,
+   "goleiro": false,
+   "dirigente": false
+  }
+ ],
+ "FOG": [
+  {
+   "id": "fog-dirigente",
+   "nome": "Netão",
+   "numero": 37,
+   "goleiro": false,
+   "dirigente": true
+  },
+  {
+   "id": "fog-1",
+   "nome": "Matheus Reis",
+   "numero": 1,
+   "goleiro": true,
+   "dirigente": false
+  },
+  {
+   "id": "fog-38",
+   "nome": "Dieguinho",
+   "numero": 38,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fog-89",
+   "nome": "Cabeludo",
+   "numero": 89,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fog-80",
+   "nome": "César Diniz",
+   "numero": 80,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fog-11",
+   "nome": "Enrique",
+   "numero": 11,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fog-83",
+   "nome": "Olavo",
+   "numero": 83,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fog-86",
+   "nome": "Leandro Ataíde",
+   "numero": 86,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fog-45",
+   "nome": "Leone",
+   "numero": 45,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fog-40",
+   "nome": "Berg Ramos",
+   "numero": 40,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fog-10",
+   "nome": "Cleiton Madetintas",
+   "numero": 10,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fog-34",
+   "nome": "Fábio Moraes",
+   "numero": 34,
+   "goleiro": false,
+   "dirigente": false
+  }
+ ],
+ "COM": [
+  {
+   "id": "com-dirigente",
+   "nome": "Junior",
+   "numero": 98,
+   "goleiro": false,
+   "dirigente": true
+  },
+  {
+   "id": "com-1",
+   "nome": "Marcos Jr.",
+   "numero": 1,
+   "goleiro": true,
+   "dirigente": false
+  },
+  {
+   "id": "com-85",
+   "nome": "Paulinho Macaco",
+   "numero": 85,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "com-34",
+   "nome": "Remy",
+   "numero": 34,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "com-56",
+   "nome": "Arthur Barros",
+   "numero": 56,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "com-66",
+   "nome": "Caça Rato",
+   "numero": 66,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "com-31",
+   "nome": "Thiago Frazão",
+   "numero": 31,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "com-22",
+   "nome": "Ricardo Sobrinho",
+   "numero": 22,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "com-95",
+   "nome": "Jefferson Wanzeler",
+   "numero": 95,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "com-45",
+   "nome": "Cláudio Barbalho",
+   "numero": 45,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "com-46",
+   "nome": "Paulo Anaise",
+   "numero": 46,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "com-30",
+   "nome": "Alex Souza",
+   "numero": 30,
+   "goleiro": false,
+   "dirigente": false
+  }
+ ],
+ "MIL": [
+  {
+   "id": "mil-dirigente",
+   "nome": "Fabrício Cachaça",
+   "numero": 52,
+   "goleiro": false,
+   "dirigente": true
+  },
+  {
+   "id": "mil-1",
+   "nome": "Kleiton",
+   "numero": 1,
+   "goleiro": true,
+   "dirigente": false
+  },
+  {
+   "id": "mil-60",
+   "nome": "Teen",
+   "numero": 60,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "mil-50",
+   "nome": "Klelio",
+   "numero": 50,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "mil-22",
+   "nome": "Alex Melul",
+   "numero": 22,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "mil-61",
+   "nome": "Pedro Silva",
+   "numero": 61,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "mil-49",
+   "nome": "Peracci",
+   "numero": 49,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "mil-96",
+   "nome": "Breno",
+   "numero": 96,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "mil-42",
+   "nome": "Fábio Filgueiras",
+   "numero": 42,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "mil-80",
+   "nome": "Fabrício Pimentinha",
+   "numero": 80,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "mil-17",
+   "nome": "Max Taveira",
+   "numero": 17,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "mil-26",
+   "nome": "Marcos Vinícius",
+   "numero": 26,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "mil-9",
+   "nome": "Léo",
+   "numero": 9,
+   "goleiro": false,
+   "dirigente": false
+  }
+ ],
+ "BEN": [
+  {
+   "id": "ben-dirigente",
+   "nome": "The Boa",
+   "numero": 43,
+   "goleiro": false,
+   "dirigente": true
+  },
+  {
+   "id": "ben-1",
+   "nome": "Tabosa",
+   "numero": 1,
+   "goleiro": true,
+   "dirigente": false
+  },
+  {
+   "id": "ben-62",
+   "nome": "Marcelo Ferraz",
+   "numero": 62,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "ben-35",
+   "nome": "Macapá",
+   "numero": 35,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "ben-69",
+   "nome": "Lúcio",
+   "numero": 69,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "ben-14",
+   "nome": "Bruno Pagoto",
+   "numero": 14,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "ben-37",
+   "nome": "Álvaro Moraes",
+   "numero": 37,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "ben-99",
+   "nome": "Maikinho",
+   "numero": 99,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "ben-55",
+   "nome": "Silas",
+   "numero": 55,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "ben-51",
+   "nome": "Jardel Brandão",
+   "numero": 51,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "ben-74",
+   "nome": "Edilson",
+   "numero": 74,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "ben-13",
+   "nome": "Antonio Marcos",
+   "numero": 13,
+   "goleiro": false,
+   "dirigente": false
+  }
+ ],
+ "INT": [
+  {
+   "id": "int-dirigente",
+   "nome": "Carneiro",
+   "numero": 99,
+   "goleiro": false,
+   "dirigente": true
+  },
+  {
+   "id": "int-1",
+   "nome": "Jaco",
+   "numero": 1,
+   "goleiro": true,
+   "dirigente": false
+  },
+  {
+   "id": "int-24",
+   "nome": "Alex Vasconcelos",
+   "numero": 24,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "int-36",
+   "nome": "Erick Pé de Foice",
+   "numero": 36,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "int-77",
+   "nome": "Serra",
+   "numero": 77,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "int-11",
+   "nome": "Rudd Anaise",
+   "numero": 11,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "int-12",
+   "nome": "Portuga",
+   "numero": 12,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "int-84",
+   "nome": "Ed Júnior",
+   "numero": 84,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "int-80",
+   "nome": "Marcelo Anaisse",
+   "numero": 80,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "int-73",
+   "nome": "Miro Marques",
+   "numero": 73,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "int-97",
+   "nome": "Haroldo Carneiro",
+   "numero": 97,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "int-66",
+   "nome": "Heitor",
+   "numero": 66,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "int-55",
+   "nome": "Jamerson",
+   "numero": 55,
+   "goleiro": false,
+   "dirigente": false
+  }
+ ],
+ "SAM": [
+  {
+   "id": "sam-dirigente",
+   "nome": "Alex Kroos",
+   "numero": 10,
+   "goleiro": false,
+   "dirigente": true
+  },
+  {
+   "id": "sam-1",
+   "nome": "CH",
+   "numero": 1,
+   "goleiro": true,
+   "dirigente": false
+  },
+  {
+   "id": "sam-64",
+   "nome": "Gustavo",
+   "numero": 64,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sam-31",
+   "nome": "Afonso Nascimento",
+   "numero": 31,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sam-29",
+   "nome": "Coronel Wellington",
+   "numero": 29,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sam-6",
+   "nome": "Hugo Ataíde",
+   "numero": 6,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sam-16",
+   "nome": "Tarik",
+   "numero": 16,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sam-40",
+   "nome": "Paulo Paiva",
+   "numero": 40,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sam-77",
+   "nome": "Nilton Show",
+   "numero": 77,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sam-82",
+   "nome": "Bruno Bonito",
+   "numero": 82,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sam-98",
+   "nome": "André Bezerra",
+   "numero": 98,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sam-66",
+   "nome": "Renato Bibi",
+   "numero": 66,
+   "goleiro": false,
+   "dirigente": false
+  }
+ ],
+ "FIO": [
+  {
+   "id": "fio-dirigente",
+   "nome": "Jhovan",
+   "numero": 86,
+   "goleiro": false,
+   "dirigente": true
+  },
+  {
+   "id": "fio-1",
+   "nome": "D Chapéu",
+   "numero": 1,
+   "goleiro": true,
+   "dirigente": false
+  },
+  {
+   "id": "fio-13",
+   "nome": "Nayron",
+   "numero": 13,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fio-70",
+   "nome": "Sorín",
+   "numero": 70,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fio-5",
+   "nome": "Ricardo Damasceno",
+   "numero": 5,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fio-76",
+   "nome": "Rafael Melul",
+   "numero": 76,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fio-82",
+   "nome": "Maurício",
+   "numero": 82,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fio-17",
+   "nome": "Anthony Galo Cego",
+   "numero": 17,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fio-80",
+   "nome": "Ricardo Lameira",
+   "numero": 80,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fio-18",
+   "nome": "Cleuby",
+   "numero": 18,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fio-45",
+   "nome": "Hélio",
+   "numero": 45,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "fio-59",
+   "nome": "Harley",
+   "numero": 59,
+   "goleiro": false,
+   "dirigente": false
+  }
+ ],
+ "JUV": [
+  {
+   "id": "juv-dirigente",
+   "nome": "Makoto",
+   "numero": 3,
+   "goleiro": false,
+   "dirigente": true
+  },
+  {
+   "id": "juv-1",
+   "nome": "Batata",
+   "numero": 1,
+   "goleiro": true,
+   "dirigente": false
+  },
+  {
+   "id": "juv-18",
+   "nome": "Rodrigo Santos",
+   "numero": 18,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "juv-5",
+   "nome": "Eddys",
+   "numero": 5,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "juv-2",
+   "nome": "Daniel El Louco",
+   "numero": 2,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "juv-82",
+   "nome": "Bruno Feio",
+   "numero": 82,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "juv-44",
+   "nome": "Péricles",
+   "numero": 44,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "juv-83",
+   "nome": "Ailton Pires",
+   "numero": 83,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "juv-49",
+   "nome": "Alan Sullivan",
+   "numero": 49,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "juv-67",
+   "nome": "Marcelo Caldas",
+   "numero": 67,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "juv-38",
+   "nome": "Dudu",
+   "numero": 38,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "juv-66",
+   "nome": "Zenilton",
+   "numero": 66,
+   "goleiro": false,
+   "dirigente": false
+  }
+ ],
+ "SAS": [
+  {
+   "id": "sas-dirigente",
+   "nome": "Ferreira",
+   "numero": 51,
+   "goleiro": false,
+   "dirigente": true
+  },
+  {
+   "id": "sas-1",
+   "nome": "Felipe Amorim",
+   "numero": 1,
+   "goleiro": true,
+   "dirigente": false
+  },
+  {
+   "id": "sas-63",
+   "nome": "Marcelo Farias",
+   "numero": 63,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sas-61",
+   "nome": "Caio Assis",
+   "numero": 61,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sas-28",
+   "nome": "Walasi",
+   "numero": 28,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sas-50",
+   "nome": "Jimmy",
+   "numero": 50,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sas-25",
+   "nome": "Henderson",
+   "numero": 25,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sas-36",
+   "nome": "Herik Menineia",
+   "numero": 36,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sas-32",
+   "nome": "Pipo",
+   "numero": 32,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sas-79",
+   "nome": "Ziloci",
+   "numero": 79,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sas-5",
+   "nome": "Joelson Moraes",
+   "numero": 5,
+   "goleiro": false,
+   "dirigente": false
+  },
+  {
+   "id": "sas-91",
+   "nome": "Bruno Tavares",
+   "numero": 91,
+   "goleiro": false,
+   "dirigente": false
+  }
+ ]
+}
