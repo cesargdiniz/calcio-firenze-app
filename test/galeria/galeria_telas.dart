@@ -312,6 +312,8 @@ void main() {
         organizacao: {'org1'},
         dados: montarTemporadaExemplo(),
       );
+      await t.ensureVisible(find.text('M 3').last);
+      await t.pumpAndSettle();
       await t.tap(find.text('M 3').last);
       await t.pumpAndSettle();
       await _capturar(t, '05v_rearranjar_dia');
