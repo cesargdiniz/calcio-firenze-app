@@ -284,6 +284,14 @@ class FirestoreGestaoRepository implements GestaoRepository {
   }
 
   @override
+  Future<void> alterarNumero(String temporadaId, String pessoaId, int numero) => _db
+      .collection('temporadas')
+      .doc(temporadaId)
+      .collection('pessoas')
+      .doc(pessoaId)
+      .update({'numero': numero});
+
+  @override
   Future<void> importarElencos(String temporadaId, Map<String, List<Pessoa>> porTime) async {
     final col = _db.collection('temporadas').doc(temporadaId).collection('pessoas');
     for (final MapEntry(key: timeId, value: pessoas) in porTime.entries) {

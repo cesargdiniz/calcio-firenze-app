@@ -43,7 +43,26 @@ class MeuTimeScreen extends StatelessWidget {
             ),
         ],
       );
-      final elenco = Column(children: [for (final l in t.elenco) _LinhaAtleta(l)]);
+      final dirigente = p.papel == Papel.dirigente;
+      final elenco = Column(
+        children: [
+          if (dirigente)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.md, 8, AppSpacing.md, 4),
+              child: Text(
+                'Toque no número para mudar a camisa de um atleta.',
+                style: AppTextStyles.pequeno,
+              ),
+            ),
+          for (final l in t.elenco)
+            _LinhaAtleta(
+              l,
+              onEditar: dirigente && l.pessoa.funcao == Funcao.atleta
+                  ? () => _editarNumero(context, l.pessoa, [for (final x in t.elenco) x.pessoa])
+                  : null,
+            ),
+        ],
+      );
 
       if (TelaLarga.de(context)) {
         return PaginaLarga(
@@ -131,7 +150,10 @@ class _Contagem extends StatelessWidget {
 /// Componente "Lista/Atleta do time" do Figma.
 class _LinhaAtleta extends StatelessWidget {
   final LinhaElenco l;
-  const _LinhaAtleta(this.l);
+
+  /// Dirigente: toque no número para mudar a camisa.
+  final VoidCallback? onEditar;
+  const _LinhaAtleta(this.l, {this.onEditar});
 
   @override
   Widget build(BuildContext context) {
@@ -154,10 +176,40 @@ class _LinhaAtleta extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 8),
       child: Row(
         children: [
-          SizedBox(
-            width: 32,
-            child: Text(x.numero == null ? '' : '${x.numero}', style: AppTextStyles.rotulo),
-          ),
+          if (onEditar == null)
+            SizedBox(
+              width: 32,
+              child: Text(x.numero == null ? '' : '${x.numero}', style: AppTextStyles.rotulo),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: Semantics(
+                button: true,
+                label: 'Mudar o número de ${x.nome}',
+                excludeSemantics: true,
+                child: InkWell(
+                  onTap: onEditar,
+                  borderRadius: AppRadius.botao,
+                  child: Container(
+                    width: 44,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.linha),
+                      borderRadius: AppRadius.botao,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(x.numero == null ? '–' : '${x.numero}', style: AppTextStyles.rotulo),
+                        const Icon(Icons.edit_rounded, size: 12, color: AppColors.dica),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,4 +267,63 @@ class _TrocarEscudoState extends State<_TrocarEscudo> {
       label: Text(_gravando ? 'Enviando…' : 'Trocar escudo do time'),
     ),
   );
+}
+
+/// Dirigente: novo número da camisa (1 a 99, sem repetir no time; art. 47).
+Future<void> _editarNumero(BuildContext context, Pessoa atleta, List<Pessoa> elenco) async {
+  final controller = context.read<ParticipanteController>();
+  final avisos = ScaffoldMessenger.of(context);
+  final usados = {
+    for (final x in elenco)
+      if (x.id != atleta.id && x.numero != null && x.funcao == Funcao.atleta) x.numero!: x.nome,
+  };
+  final campo = TextEditingController(text: atleta.numero?.toString() ?? '');
+  final novo = await showDialog<int>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setState) {
+        final n = int.tryParse(campo.text.trim());
+        final erro = campo.text.trim().isEmpty
+            ? null
+            : n == null || n < 1 || n > 99
+            ? 'Use um número de 1 a 99.'
+            : usados[n] != null
+            ? 'O $n já é de ${usados[n]}.'
+            : null;
+        final valido = n != null && erro == null && n != atleta.numero;
+        return AlertDialog(
+          title: Text('Número de ${atleta.nome}'),
+          content: TextField(
+            controller: campo,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            maxLength: 2,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) {
+              if (valido) Navigator.pop(c, n);
+            },
+            decoration: InputDecoration(
+              labelText: 'Número da camisa',
+              helperText: 'De 1 a 99, sem repetir no time.',
+              errorText: erro,
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancelar')),
+            FilledButton(
+              onPressed: valido ? () => Navigator.pop(c, n) : null,
+              child: const Text('Salvar'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  if (novo == null) return;
+  try {
+    await controller.alterarNumero(atleta.id, novo);
+    avisos.showSnackBar(SnackBar(content: Text('${atleta.nome} agora é o número $novo.')));
+  } catch (_) {
+    avisos.showSnackBar(const SnackBar(content: Text('Não foi possível mudar o número.')));
+  }
 }

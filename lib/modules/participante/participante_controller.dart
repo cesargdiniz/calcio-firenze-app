@@ -296,6 +296,15 @@ class ParticipanteController extends Cubit<ParticipanteStatus> {
     ]);
   }
 
+  /// O dirigente muda o número da camisa de um atleta do próprio time.
+  Future<void> alterarNumero(String pessoaId, int numero) async {
+    final s = state;
+    final dados = _dados;
+    if (s is! ParticipantePronto || s.papel != Papel.dirigente || dados == null) return;
+    if (!s.time.elenco.any((l) => l.pessoa.id == pessoaId)) return;
+    await _gestao.alterarNumero(dados.id, pessoaId, numero);
+  }
+
   Future<void> sair() => _auth.sair();
 
   /// Apaga o cadastro e a conta (exigência das lojas).

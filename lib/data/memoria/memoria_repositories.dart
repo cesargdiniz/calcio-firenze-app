@@ -231,6 +231,31 @@ class MemoriaGestaoRepository implements GestaoRepository {
   }
 
   @override
+  Future<void> alterarNumero(String temporadaId, String pessoaId, int numero) async {
+    final d = temporada.daTemporada(temporadaId);
+    temporada.substituir(
+      _copiar(
+        d,
+        pessoas: [
+          for (final p in d.pessoas)
+            p.id == pessoaId
+                ? Pessoa(
+                    id: p.id,
+                    nome: p.nome,
+                    timeId: p.timeId,
+                    funcao: p.funcao,
+                    numero: numero,
+                    goleiro: p.goleiro,
+                    dirigente: p.dirigente,
+                    saiuEm: p.saiuEm,
+                  )
+                : p,
+        ],
+      ),
+    );
+  }
+
+  @override
   Future<void> salvarTimes(String temporadaId, List<Time> times) async {
     final d = temporada.daTemporada(temporadaId);
     final porId = {for (final t in d.times) t.id: t, for (final t in times) t.id: t};

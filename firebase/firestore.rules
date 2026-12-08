@@ -92,7 +92,24 @@ service cloud.firestore {
 
       // Elencos: nome e número são públicos (aparecem na súmula e na lista de
       // suspensos); só a Organização da categoria grava.
-      match /pessoas/{id}   { allow read: if true; allow write: if organizacaoDe(t); }
+      // O dirigente muda só o número da camisa (1 a 99) de quem é do time dele.
+      match /pessoas/{id}   {
+        function vinculoP() {
+          return /databases/$(database)/documents/temporadas/$(t)/vinculos/$(request.auth.uid);
+        }
+        function dirigenteDaPessoa() {
+          return logado() && exists(vinculoP())
+            && get(vinculoP()).data.status == 'aprovado'
+            && get(vinculoP()).data.papel == 'dirigente'
+            && get(vinculoP()).data.timeId == resource.data.timeId;
+        }
+        allow read: if true;
+        allow write: if organizacaoDe(t);
+        allow update: if dirigenteDaPessoa()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['numero'])
+          && request.resource.data.numero is int
+          && request.resource.data.numero >= 1 && request.resource.data.numero <= 99;
+      }
 
       // Financeiro e documentos: só a Organização da categoria.
       // Quitações: quem tem login lê (para ver a própria situação); só a
