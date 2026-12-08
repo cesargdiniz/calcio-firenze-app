@@ -402,6 +402,30 @@ void main() {
       await t.pumpAndSettle();
       await _capturar(t, '08t_tela_do_time');
     });
+    _tela('08u elenco e ficha do jogador', (t) async {
+      await _abrir(t, '/torcedor/tabela');
+      await t.tap(find.byType(EscudoClicavel).first);
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('Elenco'), 200, scrollable: find.byType(Scrollable).last);
+      await t.pumpAndSettle();
+      await _capturar(t, '08u_time_elenco');
+      final artilheiro = find.byIcon(Icons.sports_soccer);
+      await t.ensureVisible(artilheiro.first);
+      await t.pumpAndSettle();
+      await t.tap(artilheiro.first);
+      await t.pumpAndSettle();
+      await _capturar(t, '08v_ficha_do_jogador');
+    });
+    _tela('03b início com os times', (t) async {
+      await _abrir(t, '/torcedor');
+      await t.scrollUntilVisible(
+        find.text('Times · elencos e estatísticas'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _rolar(t, 250);
+      await _capturar(t, '03b_torcedor_inicio_times');
+    });
     _tela('03 início', (t) async {
       await _abrir(t, '/torcedor');
       await _capturar(t, '03_torcedor_inicio');
