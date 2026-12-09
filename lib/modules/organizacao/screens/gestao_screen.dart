@@ -84,7 +84,7 @@ class GestaoScreen extends StatelessWidget {
             if (urlLivroDeRegras(o.categoria) case final url?)
               ListTile(
                 title: const Text('Livro de regras 2027', style: AppTextStyles.rotulo),
-                subtitle: const Text('Abre o PDF do regulamento', style: AppTextStyles.pequeno),
+                subtitle: const Text('Abre o documento do regulamento (Google Docs)', style: AppTextStyles.pequeno),
                 trailing: const Icon(Icons.open_in_new_rounded, color: AppColors.dica, size: 20),
                 onTap: () => abrirLink(url),
               ),
