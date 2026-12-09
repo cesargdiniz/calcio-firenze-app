@@ -28,6 +28,7 @@ Map<String, dynamic> pessoaParaMapa(Pessoa p) => {
   'funcao': p.funcao.name,
   'numero': p.numero,
   'goleiro': p.goleiro,
+  'posicao': p.posicaoDeLinha?.name,
   'dirigente': p.dirigente,
   'saiuEm': p.saiuEm == null ? null : Timestamp.fromDate(p.saiuEm!),
 };
@@ -39,6 +40,7 @@ Pessoa pessoaDeMapa(String id, Map<String, dynamic> m) => Pessoa(
   funcao: _porNome(Funcao.values, m['funcao'], Funcao.atleta),
   numero: (m['numero'] as num?)?.toInt(),
   goleiro: m['goleiro'] == true,
+  posicaoDeLinha: Posicao.values.where((e) => e.name == m['posicao'] && e != Posicao.goleiro).firstOrNull,
   dirigente: m['dirigente'] == true,
   saiuEm: (m['saiuEm'] as Timestamp?)?.toDate(),
 );

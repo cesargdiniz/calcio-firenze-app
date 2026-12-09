@@ -32,7 +32,7 @@ class FichaJogador extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = ficha.pessoa;
     final papel = [
-      if (p.funcao == Funcao.tecnico) 'Técnico' else if (p.goleiro) 'Goleiro' else 'Linha',
+      if (p.funcao == Funcao.tecnico) 'Técnico' else p.posicao?.rotulo ?? 'Linha',
       if (p.dirigente) 'Dirigente',
     ].join(' · ');
     final (rotulo, cor, fundo) = switch (ficha.situacao) {
@@ -252,7 +252,7 @@ class LinhaElencoPublico extends StatelessWidget {
     final n = ficha?.temporada ?? const NumerosDoJogador();
     final papel = [
       if (pessoa.funcao == Funcao.tecnico) 'Técnico',
-      if (pessoa.goleiro) 'Goleiro',
+      if (pessoa.posicao case final x?) x.rotulo,
       if (pessoa.dirigente) 'Dirigente',
     ].join(' · ');
     final resumo = [

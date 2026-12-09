@@ -69,6 +69,10 @@ final class OrgPronta extends OrgStatus {
   /// Vínculo do pedido nesta categoria.
   Vinculo? vinculo(Usuario u) => u.vinculoEm(dados.id);
 
+  /// Contas aprovadas ligadas a esta pessoa do elenco.
+  List<Usuario> contasDe(String pessoaId) =>
+      aprovados.where((u) => vinculo(u)?.pessoaId == pessoaId).toList();
+
   /// Outra conta já aprovada para a mesma pessoa do elenco.
   Usuario? conflito(Usuario pedido) => aprovados
       .where((u) => u.uid != pedido.uid && vinculo(u)?.pessoaId == vinculo(pedido)?.pessoaId)
@@ -280,6 +284,25 @@ class OrganizacaoController extends Cubit<OrgStatus> {
       _gestao.decidirPedido(_dados!.id, uid, StatusVinculo.recusado);
 
   Future<void> salvarTime(Time t) => _gestao.salvarTimes(_dados!.id, [t]);
+
+  /// Nome, número e posição de uma pessoa do elenco.
+  Future<void> editarPessoa(Pessoa p) => _gestao.editarPessoa(_dados!.id, p);
+
+  /// Liga a conta a outra pessoa do elenco, mantendo o vínculo aprovado.
+  Future<void> mudarVinculo(String uid, Pessoa pessoa, Papel papel) => _gestao.mudarVinculo(
+    _dados!.id,
+    uid,
+    Vinculo(
+      temporadaId: _dados!.id,
+      pessoaId: pessoa.id,
+      timeId: pessoa.timeId,
+      papel: papel,
+      status: StatusVinculo.aprovado,
+    ),
+  );
+
+  /// Desliga a conta do elenco nesta categoria.
+  Future<void> removerVinculo(String uid) => _gestao.removerVinculo(_dados!.id, uid);
 
   Future<void> importarElencos(Map<String, List<Pessoa>> porTime) =>
       _gestao.importarElencos(_dados!.id, porTime);

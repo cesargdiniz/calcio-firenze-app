@@ -106,7 +106,7 @@ class EditarTimeScreen extends StatelessWidget {
       }
       final t = o.time(timeId);
       if (t == null) return const Center(child: Text('Time não encontrado.'));
-      return _EditarTime(time: t, key: ValueKey(t.id));
+      return _EditarTime(time: t, org: o, key: ValueKey(t.id));
     },
   );
 }
@@ -116,7 +116,10 @@ class _EditarTime extends StatefulWidget {
 
   /// Preenchido só ao cadastrar um time novo: siglas que já existem.
   final Set<String>? siglasEmUso;
-  const _EditarTime({super.key, required this.time, this.siglasEmUso});
+
+  /// Dados da categoria, para listar e editar o elenco (time já cadastrado).
+  final OrgPronta? org;
+  const _EditarTime({super.key, required this.time, this.siglasEmUso, this.org});
 
   bool get novo => siglasEmUso != null;
 
@@ -319,6 +322,183 @@ class _EditarTimeState extends State<_EditarTime> {
         FilledButton(
           onPressed: _salvando || _nome.text.trim().isEmpty || _erroSigla != null ? null : _salvar,
           child: Text(_salvando ? 'Salvando…' : (widget.novo ? 'Adicionar time' : 'Salvar')),
+        ),
+        if (widget.org case final o?) ElencoEditavel(time: widget.time, org: o),
+      ],
+    );
+  }
+}
+
+/// Elenco do time em Times da temporada: a Organização toca num jogador para
+/// mudar nome, número e posição. Mostra também o e-mail de quem tem vínculo.
+class ElencoEditavel extends StatelessWidget {
+  final Time time;
+  final OrgPronta org;
+  const ElencoEditavel({super.key, required this.time, required this.org});
+
+  @override
+  Widget build(BuildContext context) {
+    int ordem(Pessoa p) => p.funcao == Funcao.tecnico ? 2 : (p.goleiro ? 0 : 1);
+    final elenco = org.dados.pessoas.where((p) => p.timeId == time.id && p.ativo).toList()
+      ..sort((a, b) {
+        final c = ordem(a).compareTo(ordem(b));
+        if (c != 0) return c;
+        return (a.numero ?? 999).compareTo(b.numero ?? 999);
+      });
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TituloSecao('Elenco · ${elenco.length}'),
+        const Text(
+          'Toque num jogador para mudar nome, número ou posição. A mudança vale na hora.',
+          style: AppTextStyles.pequeno,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (elenco.isEmpty)
+          const Text('Nenhum jogador neste time.', style: AppTextStyles.corpo),
+        for (final p in elenco)
+          ListTile(
+            key: ValueKey('elenco-${p.id}'),
+            contentPadding: EdgeInsets.zero,
+            leading: SizedBox(
+              width: 36,
+              child: Text(
+                p.numero?.toString() ?? '–',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.nome,
+              ),
+            ),
+            title: Text(p.nome, style: AppTextStyles.rotulo),
+            subtitle: Text(
+              [
+                if (p.funcao == Funcao.tecnico) 'Técnico' else p.posicao?.rotulo ?? 'Posição não informada',
+                if (p.dirigente) 'Dirigente',
+                for (final u in org.contasDe(p.id)) u.email,
+              ].join(' · '),
+              style: AppTextStyles.pequeno,
+            ),
+            trailing: const Icon(Icons.edit_outlined, color: AppColors.dica, size: 20),
+            onTap: () => _editar(context, p, elenco),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _editar(BuildContext context, Pessoa p, List<Pessoa> elenco) async {
+    final controller = context.read<OrganizacaoController>();
+    final avisos = ScaffoldMessenger.of(context);
+    final nova = await showDialog<Pessoa>(
+      context: context,
+      builder: (_) => EditarJogadorDialog(pessoa: p, colegas: elenco.where((x) => x.id != p.id).toList()),
+    );
+    if (nova == null) return;
+    try {
+      await controller.editarPessoa(nova);
+      avisos.showSnackBar(SnackBar(content: Text('${nova.nome} atualizado.')));
+    } catch (_) {
+      avisos.showSnackBar(const SnackBar(content: Text('Não foi possível salvar. Tente de novo.')));
+    }
+  }
+}
+
+/// Diálogo de nome, número e posição. Devolve a pessoa alterada, ou nulo.
+class EditarJogadorDialog extends StatefulWidget {
+  final Pessoa pessoa;
+
+  /// Os outros do elenco, para não repetir número.
+  final List<Pessoa> colegas;
+  const EditarJogadorDialog({super.key, required this.pessoa, required this.colegas});
+
+  @override
+  State<EditarJogadorDialog> createState() => _EditarJogadorDialogState();
+}
+
+class _EditarJogadorDialogState extends State<EditarJogadorDialog> {
+  late final _nome = TextEditingController(text: widget.pessoa.nome);
+  late final _numero = TextEditingController(text: widget.pessoa.numero?.toString() ?? '');
+  late Posicao? _posicao = widget.pessoa.posicao;
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    _numero.dispose();
+    super.dispose();
+  }
+
+  int? get _numeroDigitado => int.tryParse(_numero.text.trim());
+
+  String? get _erroNumero {
+    final t = _numero.text.trim();
+    if (t.isEmpty) return null;
+    final n = _numeroDigitado;
+    if (n == null || n < 1 || n > 99) return 'De 1 a 99.';
+    final dono = widget.colegas.where((x) => x.numero == n).firstOrNull;
+    if (dono != null) return 'Já é de ${dono.nome}.';
+    return null;
+  }
+
+  bool get _valido => _nome.text.trim().isNotEmpty && _erroNumero == null;
+
+  @override
+  Widget build(BuildContext context) {
+    final tecnico = widget.pessoa.funcao == Funcao.tecnico;
+    return AlertDialog(
+      title: Text('Editar ${widget.pessoa.nome}'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const ValueKey('campo-nome'),
+              controller: _nome,
+              onChanged: (_) => setState(() {}),
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Nome'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              key: const ValueKey('campo-numero'),
+              controller: _numero,
+              onChanged: (_) => setState(() {}),
+              keyboardType: TextInputType.number,
+              maxLength: 2,
+              decoration: InputDecoration(labelText: 'Número', errorText: _erroNumero),
+            ),
+            if (!tecnico) ...[
+              const SizedBox(height: AppSpacing.sm),
+              const Text('Posição', style: AppTextStyles.rotulo),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final x in Posicao.values)
+                    ChoiceChip(
+                      label: Text(x.rotulo),
+                      selected: _posicao == x,
+                      onSelected: (sim) => setState(() => _posicao = sim ? x : null),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        FilledButton(
+          onPressed: _valido
+              ? () => Navigator.pop(
+                  context,
+                  widget.pessoa.comDados(
+                    nome: _nome.text.trim(),
+                    numero: _numeroDigitado,
+                    posicao: tecnico ? widget.pessoa.posicao : _posicao,
+                  ),
+                )
+              : null,
+          child: const Text('Salvar'),
         ),
       ],
     );
