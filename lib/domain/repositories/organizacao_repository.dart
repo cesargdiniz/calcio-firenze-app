@@ -14,9 +14,32 @@ class AcessoOrganizacao {
   /// não informou a categoria no perfil.
   final List<Categoria> categorias;
 
-  const AcessoOrganizacao({required this.ehOrganizacao, this.categorias = const []});
+  /// Superconta dada em Gestão › Permissões (campo `superconta`). As
+  /// supercontas fixas (`superconta.dart`) não dependem dele.
+  final bool superconta;
+
+  const AcessoOrganizacao({
+    required this.ehOrganizacao,
+    this.categorias = const [],
+    this.superconta = false,
+  });
 
   static const nenhum = AcessoOrganizacao(ehOrganizacao: false);
+}
+
+/// Conta com acesso à Organização (Gestão › Permissões).
+class ContaOrganizacao {
+  final String uid;
+  final String email;
+  final List<Categoria> categorias;
+  final bool superconta;
+
+  const ContaOrganizacao({
+    required this.uid,
+    required this.email,
+    this.categorias = const [],
+    this.superconta = false,
+  });
 }
 
 /// Quem é da Organização e de quais categorias (documento
@@ -27,6 +50,18 @@ abstract interface class OrganizacaoRepository {
   /// O organizador informa no perfil a categoria que organiza. Só vale na
   /// primeira vez: trocar depois é feito no console do Firebase.
   Future<void> definirCategoria(String uid, Categoria categoria);
+
+  /// Todas as contas da Organização (só as supercontas leem).
+  Stream<List<ContaOrganizacao>> observarContas();
+
+  /// Conta já cadastrada no app com este e-mail, ou nulo.
+  Future<String?> uidPorEmail(String email);
+
+  /// Cria ou atualiza o acesso de uma conta (categorias e superconta).
+  Future<void> salvarConta(ContaOrganizacao conta);
+
+  /// Tira a conta da Organização.
+  Future<void> removerConta(String uid);
 }
 
 /// Gravações da Organização na temporada.

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/superconta.dart';
 import '../../domain/entities/usuario.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../../domain/repositories/organizacao_repository.dart';
 import '../../shared/theme/app_colors.dart';
 import '../../shared/widgets/basicos.dart';
 import 'calendario_screen.dart';
@@ -22,8 +23,27 @@ class RearranjarCalendarioScreen extends StatelessWidget {
           body: Center(child: CircularProgressIndicator(color: AppColors.verde)),
         );
       }
-      if (!ehSuperconta(s.data?.email)) {
-        return const Scaffold(
+      final sessao = s.data;
+      if (sessao == null) return _restrito();
+      if (ehSuperconta(sessao.email)) {
+        return const CalendarioScreen(editavel: true, voltarPara: '/organizacao/gestao');
+      }
+      return StreamBuilder<AcessoOrganizacao>(
+        stream: context.read<OrganizacaoRepository>().acesso(sessao.uid),
+        builder: (context, a) {
+          if (!a.hasData) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator(color: AppColors.verde)),
+            );
+          }
+          if (!a.data!.superconta) return _restrito();
+          return const CalendarioScreen(editavel: true, voltarPara: '/organizacao/gestao');
+        },
+      );
+    },
+  );
+
+  Widget _restrito() => const Scaffold(
           body: SafeArea(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 24),
@@ -41,8 +61,4 @@ class RearranjarCalendarioScreen extends StatelessWidget {
             ),
           ),
         );
-      }
-      return const CalendarioScreen(editavel: true, voltarPara: '/organizacao/gestao');
-    },
-  );
 }

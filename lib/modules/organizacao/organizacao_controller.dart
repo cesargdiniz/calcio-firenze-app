@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/categoria.dart';
 import '../../domain/entities/temporada.dart';
+import '../../domain/entities/superconta.dart';
 import '../../domain/entities/usuario.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/organizacao_repository.dart';
@@ -52,6 +53,9 @@ final class OrgPronta extends OrgStatus {
   /// Categorias que esta conta organiza (a de [dados] é uma delas).
   final List<Categoria> categorias;
 
+  /// Superconta: rearranja o calendário e define acessos em Permissões.
+  final bool superconta;
+
   const OrgPronta(
     this.sessao,
     this.dados,
@@ -59,6 +63,7 @@ final class OrgPronta extends OrgStatus {
     this.aprovados,
     this.movimentacoes, {
     this.categorias = Categoria.values,
+    this.superconta = false,
   });
 
   Categoria get categoria => dados.categoria;
@@ -274,7 +279,15 @@ class OrganizacaoController extends Cubit<OrgStatus> {
     }
     _demora?.cancel();
     emit(
-      OrgPronta(sessao, dados, _pedidos!, _aprovados!, movimentacoes, categorias: categorias),
+      OrgPronta(
+        sessao,
+        dados,
+        _pedidos!,
+        _aprovados!,
+        movimentacoes,
+        categorias: categorias,
+        superconta: ehSuperconta(sessao.email) || acesso.superconta,
+      ),
     );
   }
 
@@ -300,6 +313,38 @@ class OrganizacaoController extends Cubit<OrgStatus> {
       status: StatusVinculo.aprovado,
     ),
   );
+
+  /// Define o dirigente do time (art. 15: um por time). Desmarca o anterior
+  /// e acerta a função das contas ligadas aos dois: Dirigente para o novo,
+  /// Atleta para quem deixou de ser.
+  Future<void> definirDirigente(Pessoa novo, {required bool dirigente}) async {
+    final d = _dados!;
+    final s = state;
+    final aprovados = s is OrgPronta ? s.aprovados : const <Usuario>[];
+    Future<void> papel(Pessoa p, Papel papel) async {
+      for (final u in aprovados.where((u) => u.vinculoEm(d.id)?.pessoaId == p.id)) {
+        final v = u.vinculoEm(d.id)!;
+        if (v.papel != papel && v.papel != Papel.tecnico) {
+          await _gestao.mudarVinculo(
+            d.id,
+            u.uid,
+            Vinculo(temporadaId: d.id, pessoaId: p.id, timeId: p.timeId, papel: papel, status: v.status),
+          );
+        }
+      }
+    }
+
+    if (dirigente) {
+      for (final antigo in d.pessoas.where(
+        (p) => p.timeId == novo.timeId && p.dirigente && p.id != novo.id,
+      )) {
+        await _gestao.editarPessoa(d.id, antigo.comDirigente(false));
+        await papel(antigo, Papel.atleta);
+      }
+    }
+    await _gestao.editarPessoa(d.id, novo.comDirigente(dirigente));
+    await papel(novo, dirigente ? Papel.dirigente : Papel.atleta);
+  }
 
   /// Desliga a conta do elenco nesta categoria.
   Future<void> removerVinculo(String uid) => _gestao.removerVinculo(_dados!.id, uid);
