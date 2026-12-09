@@ -277,7 +277,7 @@ void main() {
       expect(gestao.movimentacoes.single.substitutoId, novo.id);
     });
 
-    testWidgets('lesão sem laudo não pode ser registrada', (tester) async {
+    testWidgets('desligamento por lesão sem laudo não pode ser registrado', (tester) async {
       final dados = _real();
       final atleta = dados.pessoas.firstWhere((p) => p.funcao == Funcao.atleta && !p.goleiro);
       final sigla = dados.times.firstWhere((t) => t.id == atleta.timeId).sigla;
@@ -288,9 +288,11 @@ void main() {
         organizacao: {'org1'},
         dados: dados,
       );
-      await _escolher<ChipFiltro>(tester, 'Lesão', (c) => c.onTap);
+      expect(find.text('Lesão'), findsNothing);
+      await _escolher<ChipFiltro>(tester, 'Desligamento', (c) => c.onTap);
       await _escolher<ChipFiltro>(tester, sigla, (c) => c.onTap);
       await _escolher<ListTile>(tester, atleta.nome.toUpperCase(), (l) => l.onTap);
+      await _escolher<ChipFiltro>(tester, 'Lesão incapacitante', (c) => c.onTap);
 
       final lista = find.byType(Scrollable).first;
       await tester.scrollUntilVisible(find.text('Registrar movimentação'), 200, scrollable: lista);

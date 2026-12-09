@@ -44,7 +44,7 @@ class MovimentacoesScreen extends StatelessWidget {
             demo
                 ? 'Temporada de exemplo: o registro de movimentações é liberado depois que os '
                       'elencos reais forem importados.'
-                : 'Trocas entre times, demissões, desligamentos, lesões e trocas de goleiro. '
+                : 'Trocas entre times, demissões, desligamentos e trocas de goleiro. '
                       'Quem sai deixa de aparecer no elenco e na súmula dos jogos seguintes; '
                       'na troca entre times, cada atleta passa para o elenco do outro.',
             style: AppTextStyles.pequeno,
@@ -133,6 +133,7 @@ class _CartaoMovimentacaoState extends State<_CartaoMovimentacao> {
             '${m.substitutoNome} (${outro?.sigla ?? m.outroTimeId}) veio para o '
             '${time?.nome ?? m.timeId}.',
       if (m.motivoTroca != null) 'Motivo: ${m.motivoTroca!.rotulo}',
+      if (m.motivoDesligamento != null) 'Motivo: ${m.motivoDesligamento!.rotulo}',
       if (m.substitutoNome != null && !troca) 'Novo goleiro: ${m.substitutoNome}',
       if (m.laudo) 'Exame ou laudo apresentado',
       if (m.observacoes != null) m.observacoes!,
@@ -230,6 +231,7 @@ class _FormularioState extends State<_Formulario> {
   DateTime _data = DateUtils.dateOnly(DateTime.now());
   bool _laudo = false;
   MotivoTroca _motivoTroca = MotivoTroca.lesao;
+  MotivoDesligamento _motivoDesligamento = MotivoDesligamento.pedido;
   final _substituto = TextEditingController();
   final _numero = TextEditingController();
   final _observacoes = TextEditingController();
@@ -248,8 +250,11 @@ class _FormularioState extends State<_Formulario> {
   Pessoa? get _escolhida2 => _pessoa2 == null ? null : widget.o.pessoa(_pessoa2!);
 
   /// A saída precisa de exame ou laudo?
+  bool get _desligamento => _tipo == TipoMovimentacao.desligamento;
   bool get _exigeLaudo =>
-      _tipo == TipoMovimentacao.lesao || (_troca && _motivoTroca == MotivoTroca.lesao);
+      _tipo == TipoMovimentacao.lesao ||
+      (_troca && _motivoTroca == MotivoTroca.lesao) ||
+      (_desligamento && _motivoDesligamento == MotivoDesligamento.lesao);
 
   Pessoa? get _escolhida => _pessoa == null ? null : widget.o.pessoa(_pessoa!);
 
@@ -391,6 +396,7 @@ class _FormularioState extends State<_Formulario> {
       data: _data,
       laudo: _exigeLaudo && _laudo,
       motivoTroca: _troca ? _motivoTroca : null,
+      motivoDesligamento: _desligamento ? _motivoDesligamento : null,
       substitutoId: substituto?.id,
       substitutoNome: substituto?.nome,
       observacoes: observacoes.isEmpty ? null : observacoes,
@@ -441,6 +447,7 @@ class _FormularioState extends State<_Formulario> {
           runSpacing: AppSpacing.sm,
           children: [
             for (final t in TipoMovimentacao.values)
+              if (t != TipoMovimentacao.lesao)
               ChipFiltro(t.rotulo, ativo: t == _tipo, onTap: () => setState(() => _tipo = t)),
           ],
         ),
@@ -624,6 +631,24 @@ class _FormularioState extends State<_Formulario> {
         ),
       ),
     );
+
+    if (_desligamento) {
+      rotulo('Motivo');
+      filhos.add(
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final m in MotivoDesligamento.values)
+              ChipFiltro(
+                m.rotulo,
+                ativo: m == _motivoDesligamento,
+                onTap: () => setState(() => _motivoDesligamento = m),
+              ),
+          ],
+        ),
+      );
+    }
 
     if (_troca) {
       rotulo('Motivo da troca');

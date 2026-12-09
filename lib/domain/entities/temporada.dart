@@ -99,7 +99,8 @@ enum TipoMovimentacao {
   /// Art. 83.2: o atleta deixa o Calcio e não retorna no 2º turno.
   desligamento('Desligamento'),
 
-  /// Art. 83.2: lesão incapacitante comprovada por exame ou laudo.
+  /// Registros antigos: lesão incapacitante. Hoje é um desligamento com
+  /// motivo "lesão" (art. 83.2); não aparece mais como opção.
   lesao('Lesão'),
 
   /// Arts. 83 e 83.1: o goleiro sai e outro entra no lugar.
@@ -107,6 +108,16 @@ enum TipoMovimentacao {
 
   final String rotulo;
   const TipoMovimentacao(this.rotulo);
+}
+
+/// Por que o atleta de linha foi desligado (só para registro: o efeito é o
+/// mesmo, art. 83.2).
+enum MotivoDesligamento {
+  pedido('Pedido do atleta'),
+  lesao('Lesão incapacitante');
+
+  final String rotulo;
+  const MotivoDesligamento(this.rotulo);
 }
 
 /// Motivos que permitem trocar o goleiro (art. 83).
@@ -135,6 +146,9 @@ class Movimentacao {
 
   /// Só na troca de goleiro.
   final MotivoTroca? motivoTroca;
+
+  /// Só no desligamento.
+  final MotivoDesligamento? motivoDesligamento;
   /// Na troca de goleiro, o novo goleiro; na troca entre times, o atleta
   /// que veio do outro time.
   final String? substitutoId;
@@ -156,6 +170,7 @@ class Movimentacao {
     required this.data,
     this.laudo = false,
     this.motivoTroca,
+    this.motivoDesligamento,
     this.substitutoId,
     this.substitutoNome,
     this.observacoes,
