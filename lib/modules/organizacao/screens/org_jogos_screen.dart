@@ -7,6 +7,7 @@ import '../../../domain/entities/categoria.dart';
 import '../../../domain/entities/etapa.dart';
 import '../../../domain/usecases/gerar_calendario.dart';
 import '../../../domain/usecases/mata_mata.dart';
+import '../../../domain/usecases/trocar_confronto.dart';
 import '../../../shared/format.dart';
 import '../../calendario/calendario_screen.dart';
 import '../../../shared/theme/app_colors.dart';
@@ -112,6 +113,157 @@ class _JogosState extends State<_Jogos> {
     }
   }
 
+  /// Escolhe um jogo da rodada e os dois times que devem jogar nele; mostra
+  /// o que muda no resto do turno e grava se a Organização confirmar.
+  Future<void> _trocarConfronto(OrgPronta o, List<Partida> rodada) async {
+    final controller = context.read<OrganizacaoController>();
+    final avisos = ScaffoldMessenger.of(context);
+    final abertos = rodada.where((p) => !p.encerrada).toList();
+    String rotuloJogo(Partida p) =>
+        '${o.time(p.mandanteId)!.sigla} x ${o.time(p.visitanteId)!.sigla} · ${dataHoraJogo(p.inicio)}';
+    var jogo = abertos.first;
+    var mandante = jogo.mandanteId;
+    var visitante = jogo.visitanteId;
+    final times = [...o.dados.times]..sort((a, b) => a.nome.compareTo(b.nome));
+
+    final pedido = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setState) {
+          final igual = mandante == jogo.mandanteId && visitante == jogo.visitanteId;
+          DropdownButtonFormField<String> escolher(String rotulo, String valor, ValueChanged<String> on) =>
+              DropdownButtonFormField<String>(
+                initialValue: valor,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: rotulo),
+                items: [for (final t in times) DropdownMenuItem(value: t.id, child: Text(t.nome))],
+                onChanged: (v) => setState(() => on(v!)),
+              );
+          return AlertDialog(
+            title: const Text('Trocar confronto'),
+            content: SizedBox(
+              width: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: jogo.id,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Jogo'),
+                    items: [
+                      for (final p in abertos) DropdownMenuItem(value: p.id, child: Text(rotuloJogo(p))),
+                    ],
+                    onChanged: (id) => setState(() {
+                      jogo = abertos.firstWhere((p) => p.id == id);
+                      mandante = jogo.mandanteId;
+                      visitante = jogo.visitanteId;
+                    }),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  escolher('Mandante', mandante, (v) => mandante = v),
+                  const SizedBox(height: AppSpacing.md),
+                  escolher('Visitante', visitante, (v) => visitante = v),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    mandante == visitante
+                        ? 'Escolha dois times diferentes.'
+                        : 'Para o turno continuar valendo, os times envolvidos trocam de tabela: '
+                              'o app mostra antes cada jogo que muda.',
+                    style: AppTextStyles.pequeno,
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+              TextButton(
+                onPressed: igual || mandante == visitante ? null : () => Navigator.pop(c, true),
+                child: const Text('Ver mudanças'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (pedido != true || !mounted) return;
+
+    final troca = trocarConfronto(
+      partidas: o.dados.partidas,
+      jogo: jogo,
+      mandante: mandante,
+      visitante: visitante,
+    );
+    String sigla(String id) => o.time(id)!.sigla;
+    String nome(String id) => o.time(id)!.nome;
+    final pares = <String>{};
+    final explicacao = [
+      for (final MapEntry(:key, :value) in troca.trocas.entries)
+        if (pares.add(([key, value]..sort()).join()))
+          '${nome(key)} e ${nome(value)} trocam de tabela no ${jogo.turno}º turno',
+    ];
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('${nome(mandante)} x ${nome(visitante)}'),
+        content: SizedBox(
+          width: 480,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (troca.impedimento != null)
+                  Text('Não dá para fazer esta troca: ${troca.impedimento}', style: AppTextStyles.corpo)
+                else ...[
+                  Text(
+                    explicacao.isEmpty
+                        ? 'Só o mando deste jogo muda.'
+                        : '${explicacao.join('; ')}: onde estava um passa a estar o outro, nos mesmos '
+                              'dias e horários. Assim todos continuam se enfrentando uma vez, um jogo '
+                              'por rodada e com os 4 dias de descanso.',
+                    style: AppTextStyles.corpo,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    '${troca.mudancas.length} ${troca.mudancas.length == 1 ? 'jogo muda' : 'jogos mudam'}:',
+                    style: AppTextStyles.rotulo,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  for (final (antes, depois) in troca.mudancas)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Text(
+                        '${antes.rodada}ª rodada · ${dataHoraJogo(antes.inicio)}: '
+                        '${sigla(antes.mandanteId)} x ${sigla(antes.visitanteId)} vira '
+                        '${sigla(depois.mandanteId)} x ${sigla(depois.visitanteId)}',
+                        style: AppTextStyles.pequeno.copyWith(
+                          fontWeight: antes.id == jogo.id ? FontWeight.w700 : null,
+                        ),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          if (troca.impedimento == null)
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Aplicar')),
+        ],
+      ),
+    );
+    if (confirmar != true) return;
+    try {
+      await controller.trocarConfronto([for (final (_, d) in troca.mudancas) d]);
+      avisos.showSnackBar(
+        SnackBar(content: Text('Confronto trocado: ${troca.mudancas.length} jogos atualizados.')),
+      );
+    } catch (_) {
+      avisos.showSnackBar(const SnackBar(content: Text('Não foi possível gravar. Tente de novo.')));
+    }
+  }
+
   /// Etapas do mata-mata do turno (e a grande final, no 2º) já criadas.
   Set<Fase> _criadas(OrgPronta o) => {
     for (final p in o.dados.partidas)
@@ -202,6 +354,15 @@ class _JogosState extends State<_Jogos> {
             ),
             const SizedBox(height: AppSpacing.md),
           ],
+          if (!_elim && daEtapa.any((p) => !p.encerrada))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _trocarConfronto(o, daEtapa),
+                icon: const Icon(Icons.swap_horiz_rounded),
+                label: const Text('Trocar um confronto desta rodada'),
+              ),
+            ),
           if (_elim) ...[
             if (!_turnoSorteado)
               Text(

@@ -75,6 +75,35 @@ void main() {
     expect(find.text('Rodada 1'), findsOneWidget);
   });
 
+  testWidgets('trocar confronto da abertura: mostra as mudanças e grava', (tester) async {
+    final dados = _real();
+    final gestao = await abrirApp(
+      tester,
+      inicio: '/organizacao/jogos',
+      sessao: _org,
+      organizacao: {'org1'},
+      dados: dados,
+    );
+    final jogo = dados.partidas.first;
+    final times = {for (final t in dados.times) t.id: t.nome};
+    final novo = dados.times.firstWhere((t) => t.id != jogo.mandanteId && t.id != jogo.visitanteId);
+
+    await acionar(tester, 'Trocar um confronto desta rodada');
+    await tester.tap(find.text(times[jogo.visitanteId]!).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(novo.nome).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ver mudanças'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('trocam de tabela no 1º turno'), findsOneWidget);
+    await tester.tap(find.text('Aplicar'));
+    await tester.pumpAndSettle();
+
+    final salvo = gestao.temporada.dados.partidas.firstWhere((p) => p.id == jogo.id);
+    expect((salvo.mandanteId, salvo.visitanteId), (jogo.mandanteId, novo.id));
+    expect(find.textContaining('Confronto trocado'), findsOneWidget);
+  });
+
   testWidgets('jogo encerrado: corrige o placar sem reabrir', (tester) async {
     final dados = _real(
       ajustar: (l) => [l.first.comSumula(const Sumula(golsMandante: 1)), ...l.skip(1)],

@@ -402,6 +402,25 @@ void main() {
       await t.pumpAndSettle();
       await _capturar(t, '08t_tela_do_time');
     });
+    _tela('11t trocar confronto', (t) async {
+      final dados = montarCategoriaSorteada(Categoria.master, demonstracao: false);
+      await _abrir(t, '/organizacao/jogos', sessao: _org, organizacao: {'org1'}, dados: dados);
+      final alvo = find.text('Trocar um confronto desta rodada');
+      await t.scrollUntilVisible(alvo, 200, scrollable: find.byType(Scrollable).first);
+      await t.tap(alvo);
+      await t.pumpAndSettle();
+      final jogo = dados.partidas.firstWhere((p) => p.rodada == 1 && p.turno == 1);
+      final nomes = {for (final x in dados.times) x.id: x.nome};
+      final novo = dados.times.firstWhere((x) => x.id != jogo.mandanteId && x.id != jogo.visitanteId);
+      await t.tap(find.text(nomes[jogo.visitanteId]!).last);
+      await t.pumpAndSettle();
+      await t.tap(find.text(novo.nome).last);
+      await t.pumpAndSettle();
+      await _capturar(t, '11t_trocar_confronto');
+      await t.tap(find.text('Ver mudanças'));
+      await t.pumpAndSettle();
+      await _capturar(t, '11u_trocar_confronto_mudancas');
+    });
     _tela('08u elenco e ficha do jogador', (t) async {
       await _abrir(t, '/torcedor/tabela');
       await t.tap(find.byType(EscudoClicavel).first);

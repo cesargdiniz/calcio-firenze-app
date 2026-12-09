@@ -317,6 +317,9 @@ class OrganizacaoController extends Cubit<OrgStatus> {
     await _gestao.salvarPartidas(d.id, novos);
   }
 
+  /// Grava os jogos de uma troca de confronto (mesmos ids, dias e horários).
+  Future<void> trocarConfronto(List<Partida> depois) => _gestao.salvarPartidas(_dados!.id, depois);
+
   /// Salva a partida e, ao encerrar a súmula, pede as notificações de
   /// resultado e de suspensão (nunca na temporada de exemplo).
   Future<void> salvarPartida(Partida p) async {
