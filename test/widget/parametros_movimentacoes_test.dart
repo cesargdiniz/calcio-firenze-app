@@ -46,10 +46,10 @@ Future<void> _escolher<T extends Widget>(
   VoidCallback? Function(T) toque, {
   bool ultimo = false,
 }) async {
-  final alvo = find.text(texto);
+  // Com o texto repetido (a sigla nas duas listas de times), usa o último.
+  final alvo = ultimo ? find.text(texto).last : find.text(texto);
   await tester.scrollUntilVisible(alvo, 200, scrollable: find.byType(Scrollable).first);
-  final w = find.ancestor(of: alvo, matching: find.byType(T));
-  toque(tester.widget<T>(ultimo ? w.last : w.first))!();
+  toque(tester.widget<T>(find.ancestor(of: alvo, matching: find.byType(T)).first))!();
   await tester.pumpAndSettle();
 }
 
