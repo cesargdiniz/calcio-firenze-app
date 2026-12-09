@@ -369,10 +369,25 @@ class OrganizacaoController extends Cubit<OrgStatus> {
   Future<void> registrarMovimentacao(Movimentacao m, {Pessoa? substituto}) =>
       _gestao.registrarMovimentacao(_dados!.id, m, substituto: substituto);
 
+  /// Troca entre times (art. 81): os dois atletas mudam de elenco.
+  Future<void> registrarTroca(Movimentacao troca, Pessoa a, Pessoa b) =>
+      _gestao.registrarTroca(_dados!.id, troca, [a, b]);
+
   /// Desfaz a saída. Na troca de goleiro, só enquanto o substituto não
-  /// aparecer em súmula nem em decisão.
+  /// aparecer em súmula nem em decisão. Na troca entre times, os dois voltam
+  /// ao time e ao número de antes.
   Future<void> desfazerMovimentacao(Movimentacao m) async {
     final d = _dados!;
+    if (m.tipo == TipoMovimentacao.trocaEntreTimes) {
+      final a = d.pessoas.where((p) => p.id == m.pessoaId).firstOrNull;
+      final b = d.pessoas.where((p) => p.id == m.substitutoId).firstOrNull;
+      if (a == null || b == null || m.outroTimeId == null) throw const MovimentacaoEmUso();
+      await _gestao.desfazerTroca(d.id, m, [
+        a.comTimeENumero(m.timeId, m.numeroAntes),
+        b.comTimeENumero(m.outroTimeId!, m.outroNumeroAntes),
+      ]);
+      return;
+    }
     final substituto = m.substitutoId;
     if (substituto != null && citadoNaTemporada(d, substituto)) {
       throw const MovimentacaoEmUso();

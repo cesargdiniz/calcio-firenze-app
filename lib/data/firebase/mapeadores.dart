@@ -198,9 +198,13 @@ Map<String, dynamic> movimentacaoParaMapa(Movimentacao m) => {
   'data': Timestamp.fromDate(m.data),
   'laudo': m.laudo,
   'motivoTroca': m.motivoTroca?.name,
+  'motivoDesligamento': m.motivoDesligamento?.name,
   'substitutoId': m.substitutoId,
   'substitutoNome': m.substitutoNome,
   'observacoes': m.observacoes,
+  'outroTimeId': m.outroTimeId,
+  'numeroAntes': m.numeroAntes,
+  'outroNumeroAntes': m.outroNumeroAntes,
 };
 
 Movimentacao movimentacaoDeMapa(String id, Map<String, dynamic> m) => Movimentacao(
@@ -212,7 +216,13 @@ Movimentacao movimentacaoDeMapa(String id, Map<String, dynamic> m) => Movimentac
   data: (m['data'] as Timestamp?)?.toDate() ?? DateTime(2027),
   laudo: m['laudo'] == true,
   motivoTroca: MotivoTroca.values.where((e) => e.name == m['motivoTroca']).firstOrNull,
+  motivoDesligamento: MotivoDesligamento.values
+      .where((e) => e.name == m['motivoDesligamento'])
+      .firstOrNull,
   substitutoId: m['substitutoId'] as String?,
   substitutoNome: m['substitutoNome'] as String?,
   observacoes: m['observacoes'] as String?,
+  outroTimeId: m['outroTimeId'] as String?,
+  numeroAntes: (m['numeroAntes'] as num?)?.toInt(),
+  outroNumeroAntes: (m['outroNumeroAntes'] as num?)?.toInt(),
 );

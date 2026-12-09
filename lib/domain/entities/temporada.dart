@@ -73,17 +73,34 @@ class Pessoa {
     dirigente: dirigente,
     saiuEm: quando,
   );
+
+  /// A mesma pessoa em outro time (troca entre times, art. 81).
+  Pessoa comTimeENumero(String novoTime, int? novoNumero) => Pessoa(
+    id: id,
+    nome: nome,
+    timeId: novoTime,
+    funcao: funcao,
+    numero: novoNumero,
+    goleiro: goleiro,
+    dirigente: dirigente,
+    saiuEm: saiuEm,
+  );
 }
 
 /// Saídas de elenco previstas no regulamento (arts. 82 a 83.2).
 enum TipoMovimentacao {
+  /// Art. 81: um atleta de um time por um de outro, até 24 h depois do
+  /// Draft-1. Os dois trocam de elenco; ninguém sai do campeonato.
+  trocaEntreTimes('Troca entre times'),
+
   /// Art. 82: rescisão pedida pelo atleta; ele vai para o Draft 2.
   demissao('Demissão'),
 
   /// Art. 83.2: o atleta deixa o Calcio e não retorna no 2º turno.
   desligamento('Desligamento'),
 
-  /// Art. 83.2: lesão incapacitante comprovada por exame ou laudo.
+  /// Registros antigos: lesão incapacitante. Hoje é um desligamento com
+  /// motivo "lesão" (art. 83.2); não aparece mais como opção.
   lesao('Lesão'),
 
   /// Arts. 83 e 83.1: o goleiro sai e outro entra no lugar.
@@ -91,6 +108,16 @@ enum TipoMovimentacao {
 
   final String rotulo;
   const TipoMovimentacao(this.rotulo);
+}
+
+/// Por que o atleta de linha foi desligado (só para registro: o efeito é o
+/// mesmo, art. 83.2).
+enum MotivoDesligamento {
+  pedido('Pedido do atleta'),
+  lesao('Lesão incapacitante');
+
+  final String rotulo;
+  const MotivoDesligamento(this.rotulo);
 }
 
 /// Motivos que permitem trocar o goleiro (art. 83).
@@ -119,9 +146,20 @@ class Movimentacao {
 
   /// Só na troca de goleiro.
   final MotivoTroca? motivoTroca;
+
+  /// Só no desligamento.
+  final MotivoDesligamento? motivoDesligamento;
+  /// Na troca de goleiro, o novo goleiro; na troca entre times, o atleta
+  /// que veio do outro time.
   final String? substitutoId;
   final String? substitutoNome;
   final String? observacoes;
+
+  /// Só na troca entre times: o time de onde veio o outro atleta e os números
+  /// de camisa antes da troca (para desfazer).
+  final String? outroTimeId;
+  final int? numeroAntes;
+  final int? outroNumeroAntes;
 
   const Movimentacao({
     required this.id,
@@ -132,9 +170,13 @@ class Movimentacao {
     required this.data,
     this.laudo = false,
     this.motivoTroca,
+    this.motivoDesligamento,
     this.substitutoId,
     this.substitutoNome,
     this.observacoes,
+    this.outroTimeId,
+    this.numeroAntes,
+    this.outroNumeroAntes,
   });
 }
 
