@@ -31,6 +31,8 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
+      - name: Escudo no navegador (o site usa outro motor de imagem)
+        run: flutter test --platform chrome test/shared/seletor_imagem_test.dart
       - name: Gerar pastas de plataforma, se ainda não existirem
         run: |
           if [ ! -d web ]; then
