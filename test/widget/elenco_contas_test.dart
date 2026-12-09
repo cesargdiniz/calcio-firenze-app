@@ -59,7 +59,9 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('campo-numero')), '10');
     await tester.tap(find.text('Atacante'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+    await tester.tap(
+      find.descendant(of: find.byType(AlertDialog), matching: find.widgetWithText(FilledButton, 'Salvar')),
+    );
     await tester.pumpAndSettle();
 
     final p = gestao.temporada.dados.pessoas.firstWhere((x) => x.id == 'rafael-souza');
