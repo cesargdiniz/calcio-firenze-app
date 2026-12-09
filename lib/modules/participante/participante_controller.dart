@@ -305,6 +305,36 @@ class ParticipanteController extends Cubit<ParticipanteStatus> {
     await _gestao.alterarNumero(dados.id, pessoaId, numero);
   }
 
+  /// Os outros do elenco de quem está logado (para não repetir número).
+  List<Pessoa> colegas() {
+    final s = state;
+    final dados = _dados;
+    if (s is! ParticipantePronto || dados == null) return const [];
+    final eu = s.pessoal.pessoa;
+    return [
+      for (final p in dados.pessoas)
+        if (p.timeId == eu.timeId && p.ativo && p.id != eu.id) p,
+    ];
+  }
+
+  /// Quem tem vínculo aprovado muda o próprio nome, número e posição de
+  /// linha. Ser ou não goleiro continua com a Organização (as regras do
+  /// Firestore só deixam mudar nome, número e posição, e só da própria pessoa).
+  Future<void> editarMeusDados({
+    required String nome,
+    required int? numero,
+    required Posicao? posicao,
+  }) async {
+    final s = state;
+    final dados = _dados;
+    if (s is! ParticipantePronto || dados == null) return;
+    final eu = s.pessoal.pessoa;
+    await _gestao.editarPessoa(
+      dados.id,
+      eu.comDados(nome: nome, numero: numero, posicao: eu.goleiro ? Posicao.goleiro : posicao),
+    );
+  }
+
   Future<void> sair() => _auth.sair();
 
   /// Apaga o cadastro e a conta (exigência das lojas).

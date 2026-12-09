@@ -62,8 +62,8 @@ class GestaoScreen extends StatelessWidget {
             style: AppTextStyles.pequeno,
           ),
           const SizedBox(height: AppSpacing.md),
-          if (o.superconta)
-            grupo('Superconta', [
+          if (o.superconta) ...[
+            grupo('Calendário', [
               ListTile(
                 leading: const Icon(Icons.edit_calendar_rounded, color: AppColors.verde),
                 title: const Text('Rearranjar calendário', style: AppTextStyles.rotulo),
@@ -74,22 +74,19 @@ class GestaoScreen extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.dica),
                 onTap: () => context.push('/calendario/rearranjar'),
               ),
-              ListTile(
-                leading: const Icon(Icons.admin_panel_settings_outlined, color: AppColors.verde),
-                title: const Text('Permissões', style: AppTextStyles.rotulo),
-                subtitle: const Text(
-                  'Organizadores de cada categoria, supercontas e dirigentes',
-                  style: AppTextStyles.pequeno,
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.dica),
-                onTap: () => context.go('/organizacao/gestao/permissoes'),
-              ),
             ]),
-          const ConsistenciaCalendario(),
-          grupo('Temporada', [
-            item('Times da temporada', rota: '/organizacao/gestao/times'),
-            item('Regulamento e parâmetros', rota: '/organizacao/gestao/parametros'),
-            item('Campeões', rota: '/organizacao/gestao/campeoes'),
+            const SizedBox(height: AppSpacing.sm),
+            const ConsistenciaCalendario(),
+          ],
+          grupo('Times e elencos', [
+            item('Times e elencos', rota: '/organizacao/gestao/times'),
+            item('Importar elencos', rota: '/organizacao/gestao/elencos'),
+            item(
+              o.movimentacoes.isEmpty ? 'Movimentações' : 'Movimentações (${o.movimentacoes.length})',
+              rota: '/organizacao/gestao/movimentacoes',
+            ),
+          ]),
+          grupo('Regulamento', [
             if (urlLivroDeRegras(o.categoria) case final url?)
               ListTile(
                 title: const Text('Livro de regras 2027', style: AppTextStyles.rotulo),
@@ -97,12 +94,12 @@ class GestaoScreen extends StatelessWidget {
                 trailing: const Icon(Icons.open_in_new_rounded, color: AppColors.dica, size: 20),
                 onTap: () => abrirLink(url),
               ),
-          ]),
-          grupo('Elencos', [
-            item('Importar elencos do turno', rota: '/organizacao/gestao/elencos'),
+            item('Parâmetros', rota: '/organizacao/gestao/parametros'),
             item(
-              o.movimentacoes.isEmpty ? 'Movimentações' : 'Movimentações (${o.movimentacoes.length})',
-              rota: '/organizacao/gestao/movimentacoes',
+              o.dados.decisoes.isEmpty || o.dados.demonstracao
+                  ? 'Decisões e punições'
+                  : 'Decisões e punições (${o.dados.decisoes.length})',
+              rota: '/organizacao/gestao/decisoes',
             ),
           ]),
           grupo('Acessos', [
@@ -114,14 +111,22 @@ class GestaoScreen extends StatelessWidget {
               o.aprovados.isEmpty ? 'Contas vinculadas' : 'Contas vinculadas (${o.aprovados.length})',
               rota: '/organizacao/gestao/contas',
             ),
+            if (o.superconta)
+              ListTile(
+                selected: _aberta('/organizacao/gestao/permissoes'),
+                selectedTileColor: AppColors.verdeSuave,
+                selectedColor: AppColors.verde,
+                title: const Text('Permissões', style: AppTextStyles.rotulo),
+                subtitle: const Text(
+                  'Organizadores, supercontas e dirigentes',
+                  style: AppTextStyles.pequeno,
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.dica),
+                onTap: () => context.go('/organizacao/gestao/permissoes'),
+              ),
           ]),
-          grupo('Governança', [
-            item(
-              o.dados.decisoes.isEmpty || o.dados.demonstracao
-                  ? 'Decisões e punições'
-                  : 'Decisões e punições (${o.dados.decisoes.length})',
-              rota: '/organizacao/gestao/decisoes',
-            ),
+          grupo('Histórico', [
+            item('Campeões', rota: '/organizacao/gestao/campeoes'),
           ]),
           grupo('Conta', [
             ListTile(

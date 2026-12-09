@@ -608,7 +608,7 @@ class _FormularioState extends State<_Formulario> {
         ..add(
           Text(
             fim == null
-                ? 'Data do Draft-1 não informada (Gestão › Regulamento e parâmetros): o app não '
+                ? 'Data do Draft-1 não informada (Gestão › Parâmetros): o app não '
                       'confere o prazo de 24 horas.'
                 : DateTime.now().isAfter(fim)
                 ? 'Atenção: a janela de trocas terminou em ${dataHoraJogo(fim)} (24 h depois do '

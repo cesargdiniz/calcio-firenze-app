@@ -30,7 +30,7 @@ class TimesScreen extends StatelessWidget {
         children: [
           const VoltarGestao(),
           CabecalhoTela(
-            'Times da temporada',
+            'Times e elencos',
             subtitulo: '${times.length} de ${o.categoria.times} clubes · ${o.dados.nome}',
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -223,7 +223,7 @@ class _EditarTimeState extends State<_EditarTime> {
     return ListView(
       padding: TelaLarga.margens(context),
       children: [
-        const VoltarGestao(rotulo: 'Times da temporada', rota: '/organizacao/gestao/times'),
+        const VoltarGestao(rotulo: 'Times e elencos', rota: '/organizacao/gestao/times'),
         Row(
           children: [
             Escudo(previa, tamanho: 72),
