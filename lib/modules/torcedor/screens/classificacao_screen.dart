@@ -13,6 +13,7 @@ import '../../../shared/widgets/escudo.dart';
 import '../../organizacao/widgets/sorteio_empate.dart';
 import '../torcedor_controller.dart';
 import '../widgets/com_painel.dart';
+import '../widgets/ficha_jogador.dart';
 import '../widgets/tabela.dart';
 import '../../../shared/layout/tela_larga.dart';
 
@@ -249,7 +250,11 @@ class _Item {
   final Widget valor;
   final String leitura;
 
+  /// Atleta da linha (abre a ficha); nulo nas linhas de time.
+  final String? pessoaId;
+
   const _Item({
+    this.pessoaId,
     required this.posicao,
     required this.timeId,
     required this.titulo,
@@ -290,6 +295,7 @@ class _Estatistica extends StatelessWidget {
       ),
     };
     return _Item(
+      pessoaId: c.pessoaId,
       posicao: c.posicao,
       timeId: c.timeId,
       titulo: _nome(c.pessoaId),
@@ -316,6 +322,7 @@ class _Estatistica extends StatelessWidget {
         [
           for (final a in painel.artilharia)
             _Item(
+              pessoaId: a.pessoaId,
               posicao: a.posicao,
               timeId: a.timeId,
               titulo: _nome(a.pessoaId),
@@ -331,6 +338,7 @@ class _Estatistica extends StatelessWidget {
         [
           for (final m in painel.melhoresDaPartida)
             _Item(
+              pessoaId: m.pessoaId,
               posicao: m.posicao,
               timeId: m.timeId,
               titulo: _nome(m.pessoaId),
@@ -383,7 +391,7 @@ class _Estatistica extends StatelessWidget {
             children: [
               for (final (i, item) in mostrados.indexed) ...[
                 if (i > 0) const Divider(height: 1, color: AppColors.linha),
-                _Linha(painel: painel, item: item),
+                _Linha(painel: painel, item: item, abrir: limite == null),
               ],
               if (ocultos > 0)
                 Padding(
@@ -406,13 +414,18 @@ class _Estatistica extends StatelessWidget {
 class _Linha extends StatelessWidget {
   final Painel painel;
   final _Item item;
-  const _Linha({required this.painel, required this.item});
+
+  /// Toque abre a ficha do atleta (fora da imagem compartilhada).
+  final bool abrir;
+  const _Linha({required this.painel, required this.item, this.abrir = false});
 
   @override
   Widget build(BuildContext context) {
     final time = painel.times[item.timeId];
     final lider = item.posicao == 1;
-    return Semantics(
+    final pessoa = item.pessoaId;
+    final linha = Semantics(
+      button: abrir && pessoa != null,
       label: '${item.posicao}º, ${item.titulo}, ${item.subtitulo}, ${item.leitura}',
       child: ExcludeSemantics(
         child: Padding(
@@ -447,6 +460,8 @@ class _Linha extends StatelessWidget {
         ),
       ),
     );
+    if (!abrir || pessoa == null) return linha;
+    return InkWell(onTap: () => abrirJogador(context, painel, pessoa), child: linha);
   }
 }
 

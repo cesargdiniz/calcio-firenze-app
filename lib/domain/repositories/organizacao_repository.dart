@@ -44,6 +44,9 @@ abstract interface class GestaoRepository {
   /// Cria ou atualiza os times da temporada.
   Future<void> salvarTimes(String temporadaId, List<Time> times);
 
+  /// Muda o número da camisa de um atleta (o dirigente, no próprio time).
+  Future<void> alterarNumero(String temporadaId, String pessoaId, int numero);
+
   /// Substitui o elenco de cada time informado.
   Future<void> importarElencos(String temporadaId, Map<String, List<Pessoa>> porTime);
 

@@ -9,6 +9,7 @@ import '../../../shared/theme/app_spacing.dart';
 import '../../../shared/theme/app_text_styles.dart';
 import '../../../shared/widgets/basicos.dart';
 import '../../../shared/widgets/escudo.dart';
+import '../widgets/ficha_jogador.dart';
 import '../widgets/grafico_evolucao.dart';
 import '../../../shared/layout/tela_larga.dart';
 
@@ -137,6 +138,10 @@ class TimeScreen extends StatelessWidget {
               subtitulo: painel.nomeTemporada,
               acao: Escudo(p.time, tamanho: 72),
               principal: [
+                BlocoLargo(
+                  titulo: 'Elenco',
+                  child: ElencoPublico(painel: painel, timeId: timeId),
+                ),
                 BlocoLargo(titulo: 'Evolução na tabela · $turnoGraficoº turno', child: grafico),
               ],
               lateral: [
@@ -159,6 +164,9 @@ class TimeScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           info,
+          const SizedBox(height: AppSpacing.lg),
+          const TituloSecao('Elenco'),
+          ElencoPublico(painel: painel, timeId: timeId),
           const SizedBox(height: AppSpacing.lg),
           TituloSecao('Evolução na tabela · $turnoGraficoº turno'),
           if (rodadasGrafico.isEmpty) grafico else Cartao(child: grafico),

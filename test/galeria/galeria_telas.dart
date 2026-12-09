@@ -312,6 +312,8 @@ void main() {
         organizacao: {'org1'},
         dados: montarTemporadaExemplo(),
       );
+      await t.ensureVisible(find.text('M 3').last);
+      await t.pumpAndSettle();
       await t.tap(find.text('M 3').last);
       await t.pumpAndSettle();
       await _capturar(t, '05v_rearranjar_dia');
@@ -400,6 +402,30 @@ void main() {
       await t.pumpAndSettle();
       await _capturar(t, '08t_tela_do_time');
     });
+    _tela('08u elenco e ficha do jogador', (t) async {
+      await _abrir(t, '/torcedor/tabela');
+      await t.tap(find.byType(EscudoClicavel).first);
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('Elenco'), 200, scrollable: find.byType(Scrollable).last);
+      await t.pumpAndSettle();
+      await _capturar(t, '08u_time_elenco');
+      final artilheiro = find.byIcon(Icons.sports_soccer);
+      await t.ensureVisible(artilheiro.first);
+      await t.pumpAndSettle();
+      await t.tap(artilheiro.first);
+      await t.pumpAndSettle();
+      await _capturar(t, '08v_ficha_do_jogador');
+    });
+    _tela('03b início com os times', (t) async {
+      await _abrir(t, '/torcedor');
+      await t.scrollUntilVisible(
+        find.text('Times · elencos e estatísticas'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _rolar(t, 250);
+      await _capturar(t, '03b_torcedor_inicio_times');
+    });
     _tela('03 início', (t) async {
       await _abrir(t, '/torcedor');
       await _capturar(t, '03_torcedor_inicio');
@@ -472,6 +498,33 @@ void main() {
     _tela('14 meu time', (t) async {
       await _abrir(t, '/participante/time', sessao: _rafael, usuarios: aprovado);
       await _capturar(t, '14_participante_meu_time');
+    });
+    _tela('14n dirigente muda o número', (t) async {
+      final dirigente = {
+        'u1': Usuario(
+          uid: 'u1',
+          email: 'rafael@exemplo.com',
+          nome: 'Rafael Souza',
+          vinculos: const [
+            Vinculo(
+              temporadaId: 'master-2027',
+              pessoaId: 'rafael-souza',
+              timeId: 'SAM',
+              papel: Papel.dirigente,
+              status: StatusVinculo.aprovado,
+            ),
+          ],
+        ),
+      };
+      await _abrir(t, '/participante/time', sessao: _rafael, usuarios: dirigente);
+      await t.ensureVisible(find.byIcon(Icons.edit_rounded).first);
+      await t.pumpAndSettle();
+      await _capturar(t, '14n_dirigente_numeros');
+      await t.tap(find.byIcon(Icons.edit_rounded).first);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).last, '10');
+      await t.pump();
+      await _capturar(t, '14o_dirigente_numero_dialogo');
     });
     _tela('16a avisos do atleta', (t) async {
       await _abrir(t, '/participante/avisos', sessao: _rafael, usuarios: aprovado);

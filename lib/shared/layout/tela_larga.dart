@@ -145,23 +145,39 @@ class CabecalhoLargo extends StatelessWidget {
   const CabecalhoLargo(this.titulo, {super.key, this.subtitulo, this.acao});
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      Expanded(
-        child: Column(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final textos = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(titulo, style: AppTextStyles.tituloTela.copyWith(fontSize: 34, height: 1.1)),
+          if (subtitulo != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(subtitulo!, style: AppTextStyles.subtitulo.copyWith(fontSize: 15)),
+          ],
+        ],
+      );
+      // Estreito (celular): os botões vão para baixo do título.
+      if (c.maxWidth < 640) {
+        return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(titulo, style: AppTextStyles.tituloTela.copyWith(fontSize: 34, height: 1.1)),
-            if (subtitulo != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(subtitulo!, style: AppTextStyles.subtitulo.copyWith(fontSize: 15)),
+            textos,
+            if (acao != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              _BotoesNaLinha(child: acao!),
             ],
           ],
-        ),
-      ),
-      if (acao != null) _BotoesNaLinha(child: acao!),
-    ],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(child: textos),
+          if (acao != null) _BotoesNaLinha(child: acao!),
+        ],
+      );
+    },
   );
 }
 
