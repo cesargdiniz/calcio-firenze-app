@@ -44,8 +44,9 @@ class MovimentacoesScreen extends StatelessWidget {
             demo
                 ? 'Temporada de exemplo: o registro de movimentações é liberado depois que os '
                       'elencos reais forem importados.'
-                : 'Demissões, desligamentos, lesões e trocas de goleiro. Quem sai deixa de '
-                      'aparecer no elenco e na súmula dos jogos seguintes.',
+                : 'Trocas entre times, demissões, desligamentos, lesões e trocas de goleiro. '
+                      'Quem sai deixa de aparecer no elenco e na súmula dos jogos seguintes; '
+                      'na troca entre times, cada atleta passa para o elenco do outro.',
             style: AppTextStyles.pequeno,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -88,7 +89,9 @@ class _CartaoMovimentacaoState extends State<_CartaoMovimentacao> {
       builder: (dialogo) => AlertDialog(
         title: const Text('Desfazer movimentação?'),
         content: Text(
-          m.substitutoNome == null
+          m.tipo == TipoMovimentacao.trocaEntreTimes
+              ? '${m.nome} e ${m.substitutoNome} voltam aos times e números de antes da troca.'
+              : m.substitutoNome == null
               ? '${m.nome} volta ao elenco.'
               : '${m.nome} volta ao elenco e ${m.substitutoNome} é retirado dele.',
         ),
@@ -108,7 +111,9 @@ class _CartaoMovimentacaoState extends State<_CartaoMovimentacao> {
       await controller.desfazerMovimentacao(m);
       aviso = 'Movimentação desfeita.';
     } on MovimentacaoEmUso {
-      aviso = 'O substituto já aparece em súmula ou decisão; não dá mais para desfazer.';
+      aviso = m.tipo == TipoMovimentacao.trocaEntreTimes
+          ? 'Um dos atletas não está mais no elenco; não dá para desfazer a troca.'
+          : 'O substituto já aparece em súmula ou decisão; não dá mais para desfazer.';
     } catch (_) {
       aviso = 'Não foi possível desfazer. Tente de novo.';
     }
@@ -120,9 +125,15 @@ class _CartaoMovimentacaoState extends State<_CartaoMovimentacao> {
   Widget build(BuildContext context) {
     final m = widget.movimentacao;
     final time = widget.o.time(m.timeId);
+    final troca = m.tipo == TipoMovimentacao.trocaEntreTimes;
+    final outro = m.outroTimeId == null ? null : widget.o.time(m.outroTimeId!);
     final detalhes = [
+      if (troca)
+        '${m.nome} (${time?.sigla ?? m.timeId}) foi para o ${outro?.nome ?? m.outroTimeId}; '
+            '${m.substitutoNome} (${outro?.sigla ?? m.outroTimeId}) veio para o '
+            '${time?.nome ?? m.timeId}.',
       if (m.motivoTroca != null) 'Motivo: ${m.motivoTroca!.rotulo}',
-      if (m.substitutoNome != null) 'Novo goleiro: ${m.substitutoNome}',
+      if (m.substitutoNome != null && !troca) 'Novo goleiro: ${m.substitutoNome}',
       if (m.laudo) 'Exame ou laudo apresentado',
       if (m.observacoes != null) m.observacoes!,
     ];
@@ -143,8 +154,16 @@ class _CartaoMovimentacaoState extends State<_CartaoMovimentacao> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(m.nome.toUpperCase(), style: AppTextStyles.nome),
-                      Text('Saiu em ${dataCompleta(m.data)}', style: AppTextStyles.pequeno),
+                      Text(
+                        troca
+                            ? '${m.nome.toUpperCase()} ⇄ ${(m.substitutoNome ?? '').toUpperCase()}'
+                            : m.nome.toUpperCase(),
+                        style: AppTextStyles.nome,
+                      ),
+                      Text(
+                        troca ? 'Trocados em ${dataCompleta(m.data)}' : 'Saiu em ${dataCompleta(m.data)}',
+                        style: AppTextStyles.pequeno,
+                      ),
                     ],
                   ),
                 ),
@@ -201,9 +220,13 @@ class _Formulario extends StatefulWidget {
 }
 
 class _FormularioState extends State<_Formulario> {
-  TipoMovimentacao _tipo = TipoMovimentacao.demissao;
+  TipoMovimentacao _tipo = TipoMovimentacao.trocaEntreTimes;
   String? _time;
   String? _pessoa;
+
+  /// Troca entre times: o outro time e o atleta que vem dele.
+  String? _time2;
+  String? _pessoa2;
   DateTime _data = DateUtils.dateOnly(DateTime.now());
   bool _laudo = false;
   MotivoTroca _motivoTroca = MotivoTroca.lesao;
@@ -221,6 +244,8 @@ class _FormularioState extends State<_Formulario> {
   }
 
   bool get _troca => _tipo == TipoMovimentacao.trocaGoleiro;
+  bool get _entreTimes => _tipo == TipoMovimentacao.trocaEntreTimes;
+  Pessoa? get _escolhida2 => _pessoa2 == null ? null : widget.o.pessoa(_pessoa2!);
 
   /// A saída precisa de exame ou laudo?
   bool get _exigeLaudo =>
@@ -248,6 +273,12 @@ class _FormularioState extends State<_Formulario> {
     if (_time == null) return 'Escolha o time.';
     final pessoa = _escolhida;
     if (pessoa == null) return 'Escolha o atleta.';
+    if (_entreTimes) {
+      if (_time2 == null) return 'Escolha o time do outro atleta.';
+      final outro = _escolhida2;
+      if (outro == null) return 'Escolha o atleta que vem do outro time.';
+      return impedimentoTroca(widget.o.movimentacoes, pessoa, outro);
+    }
     final impedimento = impedimentoMovimentacao(_tipo, pessoa);
     if (impedimento != null) return impedimento;
     if (_exigeLaudo && !_laudo) {
@@ -274,9 +305,72 @@ class _FormularioState extends State<_Formulario> {
     if (escolhida != null && mounted) setState(() => _data = escolhida);
   }
 
+  Future<void> _salvarTroca(Pessoa a, Pessoa b) async {
+    final fim = fimDaJanelaDeTrocas(widget.o.dados);
+    if (fim != null && DateTime.now().isAfter(fim)) {
+      final seguir = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Fora da janela de trocas'),
+          content: Text(
+            'O prazo de 24 horas depois do Draft-1 terminou em ${dataHoraJogo(fim)} (art. 81). '
+            'Registre só uma troca combinada dentro do prazo.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+            TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Registrar assim mesmo'),
+            ),
+          ],
+        ),
+      );
+      if (seguir != true || !mounted) return;
+    }
+    final (novoA, novoB) = atletasTrocados(widget.o.dados, a, b);
+    final marca = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
+    final observacoes = _observacoes.text.trim();
+    final troca = Movimentacao(
+      id: 'mov-$marca',
+      tipo: TipoMovimentacao.trocaEntreTimes,
+      pessoaId: a.id,
+      timeId: a.timeId,
+      nome: a.nome,
+      data: _data,
+      substitutoId: b.id,
+      substitutoNome: b.nome,
+      outroTimeId: b.timeId,
+      numeroAntes: a.numero,
+      outroNumeroAntes: b.numero,
+      observacoes: observacoes.isEmpty ? null : observacoes,
+    );
+    final controller = context.read<OrganizacaoController>();
+    setState(() => _salvando = true);
+    try {
+      await controller.registrarTroca(troca, novoA, novoB);
+      if (mounted) {
+        final numeros = [
+          if (novoA.numero != a.numero) '${a.nome} fica com o ${novoA.numero}',
+          if (novoB.numero != b.numero) '${b.nome} fica com o ${novoB.numero}',
+        ];
+        _avisar(
+          numeros.isEmpty
+              ? 'Troca registrada.'
+              : 'Troca registrada. Número já usado no novo time: ${numeros.join('; ')}.',
+        );
+        context.go(_rotaLista);
+      }
+    } catch (_) {
+      if (mounted) _avisar('Não foi possível salvar. Tente de novo.');
+    } finally {
+      if (mounted) setState(() => _salvando = false);
+    }
+  }
+
   Future<void> _salvar() async {
     final pessoa = _escolhida;
     if (_falta != null || pessoa == null) return;
+    if (_entreTimes) return _salvarTroca(pessoa, _escolhida2!);
     final marca = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
     final observacoes = _observacoes.text.trim();
     final substituto = _troca
@@ -379,6 +473,10 @@ class _FormularioState extends State<_Formulario> {
               onTap: () => setState(() {
                 _time = t.id;
                 _pessoa = null;
+                if (_time2 == t.id) {
+                  _time2 = null;
+                  _pessoa2 = null;
+                }
               }),
             ),
         ],
@@ -386,7 +484,7 @@ class _FormularioState extends State<_Formulario> {
     );
 
     if (time != null) {
-      rotulo(_troca ? 'Goleiro que sai' : 'Atleta');
+      rotulo(_troca ? 'Goleiro que sai' : (_entreTimes ? 'Atleta que vai para o outro time' : 'Atleta'));
       if (escolhida != null) {
         filhos.add(
           Cartao(
@@ -435,7 +533,86 @@ class _FormularioState extends State<_Formulario> {
       }
     }
 
-    rotulo('Data da saída');
+    if (_entreTimes && time != null && escolhida != null) {
+      rotulo('Troca com');
+      filhos.add(
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final t in times)
+              if (t.id != time)
+                ChipFiltro(
+                  t.sigla,
+                  ativo: t.id == _time2,
+                  onTap: () => setState(() {
+                    _time2 = t.id;
+                    _pessoa2 = null;
+                  }),
+                ),
+          ],
+        ),
+      );
+      final time2 = _time2;
+      if (time2 != null) {
+        final outro = _escolhida2;
+        filhos.add(const SizedBox(height: AppSpacing.sm));
+        if (outro != null) {
+          filhos.add(
+            Cartao(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, 4, 4, 4),
+              child: Row(
+                children: [
+                  Expanded(child: Text(outro.nome.toUpperCase(), style: AppTextStyles.nome)),
+                  TextButton(
+                    onPressed: () => setState(() => _pessoa2 = null),
+                    child: const Text('Trocar'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        } else {
+          for (final x in _elenco(time2)) {
+            filhos.add(
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: SizedBox(
+                  width: 28,
+                  child: Text(x.numero == null ? '' : '#${x.numero}', style: AppTextStyles.rotulo),
+                ),
+                title: Text(x.nome.toUpperCase(), style: AppTextStyles.nome.copyWith(fontSize: 12)),
+                subtitle: x.goleiro || x.dirigente
+                    ? Text(
+                        [if (x.goleiro) 'Goleiro', if (x.dirigente) 'Dirigente'].join(' · '),
+                        style: AppTextStyles.pequeno,
+                      )
+                    : null,
+                onTap: () => setState(() => _pessoa2 = x.id),
+              ),
+            );
+          }
+        }
+      }
+      final fim = fimDaJanelaDeTrocas(widget.o.dados);
+      filhos
+        ..add(const SizedBox(height: AppSpacing.sm))
+        ..add(
+          Text(
+            fim == null
+                ? 'Data do Draft-1 não informada (Gestão › Regulamento e parâmetros): o app não '
+                      'confere o prazo de 24 horas.'
+                : DateTime.now().isAfter(fim)
+                ? 'Atenção: a janela de trocas terminou em ${dataHoraJogo(fim)} (24 h depois do '
+                      'Draft-1).'
+                : 'Janela de trocas aberta até ${dataHoraJogo(fim)}.',
+            style: AppTextStyles.pequeno,
+          ),
+        );
+    }
+
+    rotulo(_entreTimes ? 'Data da troca' : 'Data da saída');
     filhos.add(
       Cartao(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, 4, 4, 4),
@@ -520,7 +697,9 @@ class _FormularioState extends State<_Formulario> {
       ..add(
         FilledButton(
           onPressed: _salvando || falta != null ? null : _salvar,
-          child: Text(_salvando ? 'Salvando…' : 'Registrar movimentação'),
+          child: Text(
+            _salvando ? 'Salvando…' : (_entreTimes ? 'Registrar troca' : 'Registrar movimentação'),
+          ),
         ),
       );
 

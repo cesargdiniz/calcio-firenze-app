@@ -43,11 +43,13 @@ DadosTemporada _real({
 Future<void> _escolher<T extends Widget>(
   WidgetTester tester,
   String texto,
-  VoidCallback? Function(T) toque,
-) async {
-  final alvo = find.text(texto);
+  VoidCallback? Function(T) toque, {
+  bool ultimo = false,
+}) async {
+  final alvo = ultimo ? find.text(texto).last : find.text(texto).first;
   await tester.scrollUntilVisible(alvo, 200, scrollable: find.byType(Scrollable).first);
-  toque(tester.widget<T>(find.ancestor(of: alvo, matching: find.byType(T)).first))!();
+  final w = find.ancestor(of: alvo, matching: find.byType(T));
+  toque(tester.widget<T>(w.first))!();
   await tester.pumpAndSettle();
 }
 
@@ -188,6 +190,7 @@ void main() {
       );
       Pessoa atual() => gestao.temporada.dados.pessoas.firstWhere((p) => p.id == atleta.id);
 
+      await _escolher<ChipFiltro>(tester, 'Demissão', (c) => c.onTap);
       await _escolher<ChipFiltro>(tester, sigla, (c) => c.onTap);
       await _escolher<ListTile>(tester, atleta.nome.toUpperCase(), (l) => l.onTap);
       await acionar(tester, 'Registrar movimentação');
@@ -203,6 +206,44 @@ void main() {
       expect(atual().ativo, isTrue);
       expect(gestao.movimentacoes, isEmpty);
       expect(find.text('Nenhuma movimentação'), findsOneWidget);
+    });
+
+    testWidgets('troca entre times: cada um vai para o outro elenco; desfazer volta', (tester) async {
+      final dados = _real();
+      final a = dados.pessoas.firstWhere(
+        (p) => p.funcao == Funcao.atleta && !p.dirigente && !p.goleiro,
+      );
+      final b = dados.pessoas.firstWhere(
+        (p) => p.funcao == Funcao.atleta && !p.dirigente && !p.goleiro && p.timeId != a.timeId,
+      );
+      String sigla(String id) => dados.times.firstWhere((t) => t.id == id).sigla;
+      final gestao = await abrirApp(
+        tester,
+        inicio: '/organizacao/gestao/movimentacoes/nova',
+        sessao: _org,
+        organizacao: {'org1'},
+        dados: dados,
+      );
+      Pessoa atual(String id) => gestao.temporada.dados.pessoas.firstWhere((p) => p.id == id);
+
+      await _escolher<ChipFiltro>(tester, sigla(a.timeId), (c) => c.onTap);
+      await _escolher<ListTile>(tester, a.nome.toUpperCase(), (l) => l.onTap);
+      await _escolher<ChipFiltro>(tester, sigla(b.timeId), (c) => c.onTap, ultimo: true);
+      await _escolher<ListTile>(tester, b.nome.toUpperCase(), (l) => l.onTap);
+      await acionar(tester, 'Registrar troca');
+
+      expect(atual(a.id).timeId, b.timeId);
+      expect(atual(b.id).timeId, a.timeId);
+      expect(atual(a.id).ativo && atual(b.id).ativo, isTrue);
+      expect(gestao.movimentacoes.single.tipo, TipoMovimentacao.trocaEntreTimes);
+
+      await acionar(tester, 'Desfazer');
+      await tester.tap(find.text('Sim, desfazer'));
+      await tester.pumpAndSettle();
+      expect(atual(a.id).timeId, a.timeId);
+      expect(atual(a.id).numero, a.numero);
+      expect(atual(b.id).timeId, b.timeId);
+      expect(gestao.movimentacoes, isEmpty);
     });
 
     testWidgets('troca de goleiro inscreve o substituto', (tester) async {

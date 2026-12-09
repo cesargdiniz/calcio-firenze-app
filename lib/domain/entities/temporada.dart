@@ -73,10 +73,26 @@ class Pessoa {
     dirigente: dirigente,
     saiuEm: quando,
   );
+
+  /// A mesma pessoa em outro time (troca entre times, art. 81).
+  Pessoa comTimeENumero(String novoTime, int? novoNumero) => Pessoa(
+    id: id,
+    nome: nome,
+    timeId: novoTime,
+    funcao: funcao,
+    numero: novoNumero,
+    goleiro: goleiro,
+    dirigente: dirigente,
+    saiuEm: saiuEm,
+  );
 }
 
 /// Saídas de elenco previstas no regulamento (arts. 82 a 83.2).
 enum TipoMovimentacao {
+  /// Art. 81: um atleta de um time por um de outro, até 24 h depois do
+  /// Draft-1. Os dois trocam de elenco; ninguém sai do campeonato.
+  trocaEntreTimes('Troca entre times'),
+
   /// Art. 82: rescisão pedida pelo atleta; ele vai para o Draft 2.
   demissao('Demissão'),
 
@@ -119,9 +135,17 @@ class Movimentacao {
 
   /// Só na troca de goleiro.
   final MotivoTroca? motivoTroca;
+  /// Na troca de goleiro, o novo goleiro; na troca entre times, o atleta
+  /// que veio do outro time.
   final String? substitutoId;
   final String? substitutoNome;
   final String? observacoes;
+
+  /// Só na troca entre times: o time de onde veio o outro atleta e os números
+  /// de camisa antes da troca (para desfazer).
+  final String? outroTimeId;
+  final int? numeroAntes;
+  final int? outroNumeroAntes;
 
   const Movimentacao({
     required this.id,
@@ -135,6 +159,9 @@ class Movimentacao {
     this.substitutoId,
     this.substitutoNome,
     this.observacoes,
+    this.outroTimeId,
+    this.numeroAntes,
+    this.outroNumeroAntes,
   });
 }
 

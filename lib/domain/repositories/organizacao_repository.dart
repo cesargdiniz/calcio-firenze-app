@@ -94,4 +94,11 @@ abstract interface class GestaoRepository {
 
   /// Apaga o registro, devolve a pessoa ao elenco e remove o substituto.
   Future<void> desfazerMovimentacao(String temporadaId, Movimentacao movimentacao);
+
+  /// Troca entre times (art. 81): grava o registro e os dois atletas já no
+  /// novo time (com o número de camisa no novo elenco).
+  Future<void> registrarTroca(String temporadaId, Movimentacao troca, List<Pessoa> atletas);
+
+  /// Desfaz a troca: apaga o registro e grava os dois atletas de volta.
+  Future<void> desfazerTroca(String temporadaId, Movimentacao troca, List<Pessoa> atletas);
 }

@@ -386,6 +386,28 @@ class MemoriaGestaoRepository implements GestaoRepository {
     );
   }
 
+  void _gravarAtletas(String temporadaId, List<Pessoa> atletas) {
+    final d = temporada.daTemporada(temporadaId);
+    final porId = {for (final a in atletas) a.id: a};
+    temporada.substituir(
+      _copiar(d, pessoas: [for (final p in d.pessoas) porId[p.id] ?? p]),
+    );
+  }
+
+  @override
+  Future<void> registrarTroca(String temporadaId, Movimentacao troca, List<Pessoa> atletas) async {
+    _movimentacoes.add(troca);
+    _mudouMovimentacoes.add(null);
+    _gravarAtletas(temporadaId, atletas);
+  }
+
+  @override
+  Future<void> desfazerTroca(String temporadaId, Movimentacao troca, List<Pessoa> atletas) async {
+    _movimentacoes.removeWhere((m) => m.id == troca.id);
+    _mudouMovimentacoes.add(null);
+    _gravarAtletas(temporadaId, atletas);
+  }
+
   @override
   Future<void> desfazerMovimentacao(String temporadaId, Movimentacao movimentacao) async {
     final d = temporada.daTemporada(temporadaId);

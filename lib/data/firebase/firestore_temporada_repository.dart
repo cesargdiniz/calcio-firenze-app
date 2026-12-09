@@ -432,6 +432,31 @@ class FirestoreGestaoRepository implements GestaoRepository {
   }
 
   @override
+  Future<void> registrarTroca(String temporadaId, Movimentacao troca, List<Pessoa> atletas) async {
+    final pessoas = _col(temporadaId, 'pessoas');
+    final lote = _db.batch();
+    lote.set(_col(temporadaId, 'movimentacoes').doc(troca.id), {
+      ...movimentacaoParaMapa(troca),
+      'registradaEm': FieldValue.serverTimestamp(),
+    });
+    for (final a in atletas) {
+      lote.set(pessoas.doc(a.id), pessoaParaMapa(a));
+    }
+    await lote.commit();
+  }
+
+  @override
+  Future<void> desfazerTroca(String temporadaId, Movimentacao troca, List<Pessoa> atletas) async {
+    final pessoas = _col(temporadaId, 'pessoas');
+    final lote = _db.batch();
+    lote.delete(_col(temporadaId, 'movimentacoes').doc(troca.id));
+    for (final a in atletas) {
+      lote.set(pessoas.doc(a.id), pessoaParaMapa(a));
+    }
+    await lote.commit();
+  }
+
+  @override
   Future<void> desfazerMovimentacao(String temporadaId, Movimentacao movimentacao) async {
     final pessoas = _col(temporadaId, 'pessoas');
     // A pessoa pode não existir mais se o elenco foi reimportado.
