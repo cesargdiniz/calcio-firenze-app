@@ -56,7 +56,11 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const ValueKey('campo-nome')), 'Rafael S. Souza');
+    // O 10 já é de outro jogador do time: não deixa salvar.
     await tester.enterText(find.byKey(const ValueKey('campo-numero')), '10');
+    await tester.pump();
+    expect(find.textContaining('Já é de'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('campo-numero')), '77');
     await tester.tap(find.text('Atacante'));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -66,7 +70,7 @@ void main() {
 
     final p = gestao.temporada.dados.pessoas.firstWhere((x) => x.id == 'rafael-souza');
     expect(p.nome, 'Rafael S. Souza');
-    expect(p.numero, 10);
+    expect(p.numero, 77);
     expect(p.posicao, Posicao.atacante);
     expect(p.goleiro, isFalse);
   });
