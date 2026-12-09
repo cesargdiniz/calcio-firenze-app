@@ -233,26 +233,36 @@ class MemoriaGestaoRepository implements GestaoRepository {
   @override
   Future<void> alterarNumero(String temporadaId, String pessoaId, int numero) async {
     final d = temporada.daTemporada(temporadaId);
+    final p = d.pessoas.firstWhere((x) => x.id == pessoaId);
+    await editarPessoa(temporadaId, p.comDados(nome: p.nome, numero: numero, posicao: p.posicao));
+  }
+
+  @override
+  Future<void> editarPessoa(String temporadaId, Pessoa pessoa) async {
+    final d = temporada.daTemporada(temporadaId);
     temporada.substituir(
-      _copiar(
-        d,
-        pessoas: [
-          for (final p in d.pessoas)
-            p.id == pessoaId
-                ? Pessoa(
-                    id: p.id,
-                    nome: p.nome,
-                    timeId: p.timeId,
-                    funcao: p.funcao,
-                    numero: numero,
-                    goleiro: p.goleiro,
-                    dirigente: p.dirigente,
-                    saiuEm: p.saiuEm,
-                  )
-                : p,
-        ],
-      ),
+      _copiar(d, pessoas: [for (final p in d.pessoas) p.id == pessoa.id ? pessoa : p]),
     );
+  }
+
+  @override
+  Future<void> mudarVinculo(String temporadaId, String uid, Vinculo vinculo) async {
+    final u = usuarios._usuarios[uid]!;
+    usuarios._usuarios[uid] = u.comVinculo(vinculo);
+    usuarios._mudancas.add(uid);
+  }
+
+  @override
+  Future<void> removerVinculo(String temporadaId, String uid) async {
+    final u = usuarios._usuarios[uid]!;
+    usuarios._usuarios[uid] = Usuario(
+      uid: u.uid,
+      email: u.email,
+      nome: u.nome,
+      perfil: u.perfil,
+      vinculos: [...u.vinculos.where((v) => v.temporadaId != temporadaId)],
+    );
+    usuarios._mudancas.add(uid);
   }
 
   @override

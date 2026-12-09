@@ -29,6 +29,18 @@ class Time {
   });
 }
 
+/// Posição em campo, informada pela Organização em Times da temporada.
+enum Posicao {
+  goleiro('Goleiro'),
+  zagueiro('Zagueiro'),
+  lateral('Lateral'),
+  meioCampo('Meio-campo'),
+  atacante('Atacante');
+
+  final String rotulo;
+  const Posicao(this.rotulo);
+}
+
 /// Atleta, técnico ou dirigente inscrito num elenco.
 class Pessoa {
   final String id;
@@ -37,6 +49,10 @@ class Pessoa {
   final Funcao funcao;
   final int? numero;
   final bool goleiro;
+
+  /// Posição do jogador de linha (zagueiro, lateral, meio-campo ou atacante).
+  /// Nula quando não informada; o goleiro é marcado por [goleiro].
+  final Posicao? posicaoDeLinha;
 
   /// Dirigente do time na temporada (pode também ser atleta).
   final bool dirigente;
@@ -52,9 +68,27 @@ class Pessoa {
     this.funcao = Funcao.atleta,
     this.numero,
     this.goleiro = false,
+    this.posicaoDeLinha,
     this.dirigente = false,
     this.saiuEm,
   });
+
+  /// Posição para mostrar: Goleiro, a posição de linha informada, ou nula.
+  Posicao? get posicao => goleiro ? Posicao.goleiro : posicaoDeLinha;
+
+  /// Cópia com nome, número e posição trocados (edição pela Organização).
+  Pessoa comDados({required String nome, required int? numero, required Posicao? posicao}) =>
+      Pessoa(
+        id: id,
+        nome: nome,
+        timeId: timeId,
+        funcao: funcao,
+        numero: numero,
+        goleiro: posicao == Posicao.goleiro,
+        posicaoDeLinha: posicao == Posicao.goleiro ? null : posicao,
+        dirigente: dirigente,
+        saiuEm: saiuEm,
+      );
 
   bool get ativo => saiuEm == null;
 
@@ -70,6 +104,7 @@ class Pessoa {
     funcao: funcao,
     numero: numero,
     goleiro: goleiro,
+    posicaoDeLinha: posicaoDeLinha,
     dirigente: dirigente,
     saiuEm: quando,
   );
@@ -82,6 +117,7 @@ class Pessoa {
     funcao: funcao,
     numero: novoNumero,
     goleiro: goleiro,
+    posicaoDeLinha: posicaoDeLinha,
     dirigente: dirigente,
     saiuEm: saiuEm,
   );

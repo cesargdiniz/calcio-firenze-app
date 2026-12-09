@@ -168,7 +168,7 @@ class _LinhaAtleta extends StatelessWidget {
     final x = l.pessoa;
     final papel = [
       if (x.funcao == Funcao.tecnico) 'Técnico',
-      if (x.goleiro) 'Goleiro',
+      if (x.posicao case final pos?) pos.rotulo,
       if (x.dirigente) 'Dirigente',
       if (l.detalhe != null && l.situacao != SituacaoAtleta.liberado) l.detalhe!,
     ].join(' · ');

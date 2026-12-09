@@ -47,6 +47,16 @@ abstract interface class GestaoRepository {
   /// Muda o número da camisa de um atleta (o dirigente, no próprio time).
   Future<void> alterarNumero(String temporadaId, String pessoaId, int numero);
 
+  /// Muda nome, número e posição de uma pessoa do elenco (a Organização, em
+  /// Times da temporada).
+  Future<void> editarPessoa(String temporadaId, Pessoa pessoa);
+
+  /// Liga a conta [uid] a outra pessoa do elenco (vínculo já aprovado).
+  Future<void> mudarVinculo(String temporadaId, String uid, Vinculo vinculo);
+
+  /// Desfaz o vínculo da conta [uid] nesta categoria. A pessoa pode pedir de novo.
+  Future<void> removerVinculo(String temporadaId, String uid);
+
   /// Substitui o elenco de cada time informado.
   Future<void> importarElencos(String temporadaId, Map<String, List<Pessoa>> porTime);
 

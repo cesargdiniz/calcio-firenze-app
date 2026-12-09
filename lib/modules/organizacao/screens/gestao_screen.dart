@@ -101,6 +101,10 @@ class GestaoScreen extends StatelessWidget {
               o.pedidos.isEmpty ? 'Pedidos de vínculo' : 'Pedidos de vínculo (${o.pedidos.length})',
               rota: '/organizacao/gestao/pedidos',
             ),
+            item(
+              o.aprovados.isEmpty ? 'Contas vinculadas' : 'Contas vinculadas (${o.aprovados.length})',
+              rota: '/organizacao/gestao/contas',
+            ),
           ]),
           grupo('Governança', [
             item(
