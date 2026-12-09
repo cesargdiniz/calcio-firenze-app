@@ -9,11 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'apoio.dart';
 
 void main() {
-  testWidgets('Gestão mostra o calendário sem inconsistências', (tester) async {
+  testWidgets('Gestão da superconta mostra o calendário sem inconsistências', (tester) async {
     await abrirApp(
       tester,
       inicio: '/organizacao/gestao',
-      sessao: const Sessao(uid: 'org1', email: 'cesar@exemplo.com'),
+      sessao: const Sessao(uid: 'org1', email: 'cesargdiniz@gmail.com'),
       organizacao: {'org1'},
     );
     expect(find.textContaining('Calendário sem inconsistências'), findsOneWidget);
