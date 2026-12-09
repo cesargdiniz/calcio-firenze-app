@@ -76,6 +76,19 @@ class Pessoa {
   /// Posição para mostrar: Goleiro, a posição de linha informada, ou nula.
   Posicao? get posicao => goleiro ? Posicao.goleiro : posicaoDeLinha;
 
+  /// Cópia marcada (ou não) como dirigente do time.
+  Pessoa comDirigente(bool sim) => Pessoa(
+    id: id,
+    nome: nome,
+    timeId: timeId,
+    funcao: funcao,
+    numero: numero,
+    goleiro: goleiro,
+    posicaoDeLinha: posicaoDeLinha,
+    dirigente: sim,
+    saiuEm: saiuEm,
+  );
+
   /// Cópia com nome, número e posição trocados (edição pela Organização).
   Pessoa comDados({required String nome, required int? numero, required Posicao? posicao}) =>
       Pessoa(

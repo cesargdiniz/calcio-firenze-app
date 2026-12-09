@@ -230,17 +230,64 @@ class FirestoreOrganizacaoRepository implements OrganizacaoRepository {
     final ids = s.data()?['temporadas'];
     return AcessoOrganizacao(
       ehOrganizacao: true,
-      categorias: [
-        if (ids is List)
-          for (final c in Categoria.values)
-            if (ids.contains(c.temporadaId)) c,
-      ],
+      categorias: _categorias(ids),
+      superconta: s.data()?['superconta'] == true,
     );
   });
+
+  static List<Categoria> _categorias(Object? ids) => [
+    if (ids is List)
+      for (final c in Categoria.values)
+        if (ids.contains(c.temporadaId)) c,
+  ];
 
   @override
   Future<void> definirCategoria(String uid, Categoria categoria) =>
       _doc(uid).update({'temporadas': [categoria.temporadaId]});
+
+  @override
+  Stream<List<ContaOrganizacao>> observarContas() =>
+      _db.collection('organizacao').snapshots().asyncMap((q) async {
+        final contas = <ContaOrganizacao>[];
+        for (final d in q.docs) {
+          var email = d.data()['email'] as String?;
+          if (email == null || email.isEmpty) {
+            // Contas criadas à mão no console não guardam o e-mail.
+            final u = await _db.collection('usuarios').doc(d.id).get();
+            email = u.data()?['email'] as String? ?? d.id;
+          }
+          contas.add(
+            ContaOrganizacao(
+              uid: d.id,
+              email: email,
+              categorias: _categorias(d.data()['temporadas']),
+              superconta: d.data()['superconta'] == true,
+            ),
+          );
+        }
+        contas.sort((a, b) => a.email.compareTo(b.email));
+        return contas;
+      });
+
+  @override
+  Future<String?> uidPorEmail(String email) async {
+    final e = email.trim();
+    for (final tentativa in {e, e.toLowerCase()}) {
+      final q = await _db.collection('usuarios').where('email', isEqualTo: tentativa).limit(1).get();
+      if (q.docs.isNotEmpty) return q.docs.first.id;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> salvarConta(ContaOrganizacao c) => _doc(c.uid).set({
+    'email': c.email,
+    'temporadas': [for (final x in c.categorias) x.temporadaId],
+    'superconta': c.superconta,
+  }, SetOptions(merge: true));
+
+  @override
+  Future<void> removerConta(String uid) => _doc(uid).delete();
 }
 
 class FirestoreGestaoRepository implements GestaoRepository {
@@ -298,6 +345,7 @@ class FirestoreGestaoRepository implements GestaoRepository {
         'numero': p.numero,
         'goleiro': p.goleiro,
         'posicao': p.posicaoDeLinha?.name,
+        'dirigente': p.dirigente,
       });
 
   @override

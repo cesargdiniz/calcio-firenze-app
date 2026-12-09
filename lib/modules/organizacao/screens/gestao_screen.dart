@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../shared/theme/app_colors.dart';
 import '../../calendario/consistencia_calendario.dart';
-import '../../../domain/entities/superconta.dart';
 import '../../../shared/links.dart';
 import '../../../shared/widgets/livro_de_regras.dart';
 import '../../../shared/theme/app_spacing.dart';
@@ -63,8 +62,8 @@ class GestaoScreen extends StatelessWidget {
             style: AppTextStyles.pequeno,
           ),
           const SizedBox(height: AppSpacing.md),
-          if (ehSuperconta(o.sessao.email))
-            grupo('Calendário', [
+          if (o.superconta)
+            grupo('Superconta', [
               ListTile(
                 leading: const Icon(Icons.edit_calendar_rounded, color: AppColors.verde),
                 title: const Text('Rearranjar calendário', style: AppTextStyles.rotulo),
@@ -74,6 +73,16 @@ class GestaoScreen extends StatelessWidget {
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.dica),
                 onTap: () => context.push('/calendario/rearranjar'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.admin_panel_settings_outlined, color: AppColors.verde),
+                title: const Text('Permissões', style: AppTextStyles.rotulo),
+                subtitle: const Text(
+                  'Organizadores de cada categoria, supercontas e dirigentes',
+                  style: AppTextStyles.pequeno,
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.dica),
+                onTap: () => context.go('/organizacao/gestao/permissoes'),
               ),
             ]),
           const ConsistenciaCalendario(),

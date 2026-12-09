@@ -163,16 +163,63 @@ class MemoriaOrganizacaoRepository implements OrganizacaoRepository {
   /// uid → categorias que organiza (lista vazia: ainda não informou). Os
   /// [uids] organizam todas.
   final Map<String, List<Categoria>> contas;
+
+  /// uids com superconta dada em Permissões.
+  final Set<String> supercontas = {};
+
+  /// uid → e-mail (contas cadastradas no app, para Permissões).
+  final Map<String, String> emails;
   final _mudancas = StreamController<String>.broadcast();
 
   MemoriaOrganizacaoRepository([
     Set<String> uids = const {},
     Map<String, List<Categoria>>? porCategoria,
-  ]) : contas = {for (final u in uids) u: Categoria.values, ...?porCategoria};
+    Map<String, String>? emails,
+  ]) : contas = {for (final u in uids) u: Categoria.values, ...?porCategoria},
+       emails = {...?emails};
 
   AcessoOrganizacao _de(String uid) {
     final c = contas[uid];
-    return c == null ? AcessoOrganizacao.nenhum : AcessoOrganizacao(ehOrganizacao: true, categorias: c);
+    return c == null
+        ? AcessoOrganizacao.nenhum
+        : AcessoOrganizacao(ehOrganizacao: true, categorias: c, superconta: supercontas.contains(uid));
+  }
+
+  List<ContaOrganizacao> _lista() => [
+    for (final e in contas.entries)
+      ContaOrganizacao(
+        uid: e.key,
+        email: emails[e.key] ?? e.key,
+        categorias: e.value,
+        superconta: supercontas.contains(e.key),
+      ),
+  ]..sort((a, b) => a.email.compareTo(b.email));
+
+  @override
+  Stream<List<ContaOrganizacao>> observarContas() async* {
+    yield _lista();
+    yield* _mudancas.stream.map((_) => _lista());
+  }
+
+  @override
+  Future<String?> uidPorEmail(String email) async => emails.entries
+      .where((e) => e.value.toLowerCase() == email.trim().toLowerCase())
+      .map((e) => e.key)
+      .firstOrNull;
+
+  @override
+  Future<void> salvarConta(ContaOrganizacao c) async {
+    contas[c.uid] = c.categorias;
+    emails[c.uid] = c.email;
+    c.superconta ? supercontas.add(c.uid) : supercontas.remove(c.uid);
+    _mudancas.add(c.uid);
+  }
+
+  @override
+  Future<void> removerConta(String uid) async {
+    contas.remove(uid);
+    supercontas.remove(uid);
+    _mudancas.add(uid);
   }
 
   @override

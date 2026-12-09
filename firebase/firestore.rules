@@ -2,7 +2,8 @@ rules_version = '2';
 
 // Regras de acesso. Perfis: Torcedor (sem login), Participante (login +
 // vínculo aprovado na categoria) e Organização (quem tem documento em
-// organizacao/{uid}, criado à mão no console do Firebase).
+// organizacao/{uid}). As supercontas criam e mudam esses documentos em
+// Gestão › Permissões (antes era à mão no console do Firebase).
 //
 // Cada categoria é uma temporada (temporadas/master-2027, /livre-2027,
 // /super-master-2027). O campo `temporadas` em organizacao/{uid} (lista de
@@ -16,11 +17,17 @@ service cloud.firestore {
     function organizacao() {
       return logado() && exists(/databases/$(database)/documents/organizacao/$(request.auth.uid));
     }
-    // Supercontas: rearranjam o calendário de todas as categorias e da Copa.
-    // A mesma lista está em lib/domain/entities/superconta.dart.
-    function superconta() {
+    // Supercontas: rearranjam o calendário de todas as categorias e da Copa
+    // e definem as permissões. As fixas estão aqui e em
+    // lib/domain/entities/superconta.dart; as outras têm `superconta: true`
+    // em organizacao/{uid}.
+    function supercontaFixa() {
       return logado() && request.auth.token.email_verified == true
         && request.auth.token.email in ['cesargdiniz@gmail.com'];
+    }
+    function superconta() {
+      return supercontaFixa() || (organizacao()
+        && get(/databases/$(database)/documents/organizacao/$(request.auth.uid)).data.get('superconta', false) == true);
     }
     function organizacaoDe(t) {
       return organizacao()
@@ -30,15 +37,16 @@ service cloud.firestore {
     // Lista de quem é da Organização: só leitura do próprio registro.
     // O organizador lê o próprio registro e informa a categoria uma única vez
     // (só se ainda não tiver `temporadas`, e só uma categoria).
+    // As supercontas leem e gravam todos (Gestão › Permissões).
     match /organizacao/{uid} {
-      allow read: if logado() && request.auth.uid == uid;
+      allow read: if (logado() && request.auth.uid == uid) || superconta();
+      allow create, update, delete: if superconta();
       allow update: if logado() && request.auth.uid == uid
         && !('temporadas' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['temporadas'])
         && request.resource.data.temporadas is list
         && request.resource.data.temporadas.size() == 1
         && request.resource.data.temporadas[0] in ['master-2027', 'super-master-2027', 'livre-2027'];
-      allow create, delete: if false;
     }
 
     match /temporadas/{t} {
@@ -143,7 +151,7 @@ service cloud.firestore {
         return request.resource.data.perfil == 'participante'
           && !('vinculo' in request.resource.data);
       }
-      allow read: if organizacao() || (logado() && request.auth.uid == uid);
+      allow read: if organizacao() || superconta() || (logado() && request.auth.uid == uid);
       allow create, update: if logado() && request.auth.uid == uid && cadastroValido();
       allow delete: if organizacao() || (logado() && request.auth.uid == uid);
     }

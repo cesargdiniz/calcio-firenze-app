@@ -125,6 +125,7 @@ class _CalcioAppState extends State<CalcioApp> {
       RepositoryProvider<SaidaPdf>.value(value: widget.saidaPdf),
       RepositoryProvider<SaidaImagem>.value(value: widget.saidaImagem),
       RepositoryProvider<SeletorImagem>.value(value: widget.seletorImagem),
+      RepositoryProvider<OrganizacaoRepository>.value(value: widget.organizacao),
     ],
     child: MultiBlocProvider(
       providers: [

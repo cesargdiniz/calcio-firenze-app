@@ -387,13 +387,15 @@ class ElencoEditavel extends StatelessWidget {
   Future<void> _editar(BuildContext context, Pessoa p, List<Pessoa> elenco) async {
     final controller = context.read<OrganizacaoController>();
     final avisos = ScaffoldMessenger.of(context);
-    final nova = await showDialog<Pessoa>(
+    final r = await showDialog<(Pessoa, bool)>(
       context: context,
       builder: (_) => EditarJogadorDialog(pessoa: p, colegas: elenco.where((x) => x.id != p.id).toList()),
     );
-    if (nova == null) return;
+    if (r == null) return;
+    final (nova, dirigente) = r;
     try {
       await controller.editarPessoa(nova);
+      if (dirigente != p.dirigente) await controller.definirDirigente(nova, dirigente: dirigente);
       avisos.showSnackBar(SnackBar(content: Text('${nova.nome} atualizado.')));
     } catch (_) {
       avisos.showSnackBar(const SnackBar(content: Text('Não foi possível salvar. Tente de novo.')));
@@ -401,7 +403,8 @@ class ElencoEditavel extends StatelessWidget {
   }
 }
 
-/// Diálogo de nome, número e posição. Devolve a pessoa alterada, ou nulo.
+/// Diálogo de nome, número, posição e dirigente. Devolve a pessoa alterada e
+/// se ela é o dirigente do time, ou nulo.
 class EditarJogadorDialog extends StatefulWidget {
   final Pessoa pessoa;
 
@@ -417,6 +420,7 @@ class _EditarJogadorDialogState extends State<EditarJogadorDialog> {
   late final _nome = TextEditingController(text: widget.pessoa.nome);
   late final _numero = TextEditingController(text: widget.pessoa.numero?.toString() ?? '');
   late Posicao? _posicao = widget.pessoa.posicao;
+  late bool _dirigente = widget.pessoa.dirigente;
 
   @override
   void dispose() {
@@ -438,6 +442,11 @@ class _EditarJogadorDialogState extends State<EditarJogadorDialog> {
   }
 
   bool get _valido => _nome.text.trim().isNotEmpty && _erroNumero == null;
+
+  /// Dirigente atual do time, se houver.
+  Pessoa? get _dirigenteAtual => widget.pessoa.dirigente
+      ? widget.pessoa
+      : widget.colegas.where((x) => x.dirigente).firstOrNull;
 
   @override
   Widget build(BuildContext context) {
@@ -482,6 +491,20 @@ class _EditarJogadorDialogState extends State<EditarJogadorDialog> {
                 ],
               ),
             ],
+            const SizedBox(height: AppSpacing.sm),
+            SwitchListTile(
+              key: const ValueKey('campo-dirigente'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Dirigente do time', style: AppTextStyles.rotulo),
+              subtitle: Text(
+                _dirigenteAtual == null || _dirigenteAtual == widget.pessoa
+                    ? 'Um por time (art. 15). A conta ligada passa a ver as pendências do time.'
+                    : 'Hoje é ${_dirigenteAtual!.nome}. Marcando aqui, ele deixa de ser.',
+                style: AppTextStyles.pequeno,
+              ),
+              value: _dirigente,
+              onChanged: (v) => setState(() => _dirigente = v),
+            ),
           ],
         ),
       ),
@@ -489,14 +512,14 @@ class _EditarJogadorDialogState extends State<EditarJogadorDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
         FilledButton(
           onPressed: _valido
-              ? () => Navigator.pop(
-                  context,
+              ? () => Navigator.pop(context, (
                   widget.pessoa.comDados(
                     nome: _nome.text.trim(),
                     numero: _numeroDigitado,
                     posicao: tecnico ? widget.pessoa.posicao : _posicao,
                   ),
-                )
+                  _dirigente,
+                ))
               : null,
           child: const Text('Salvar'),
         ),

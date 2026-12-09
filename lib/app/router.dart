@@ -22,6 +22,7 @@ import '../modules/organizacao/screens/org_inicio_screen.dart';
 import '../modules/organizacao/screens/parametros_screen.dart';
 import '../modules/organizacao/screens/pedidos_screen.dart';
 import '../modules/organizacao/screens/contas_screen.dart';
+import '../modules/organizacao/screens/permissoes_screen.dart';
 import '../modules/organizacao/screens/times_screen.dart';
 import '../modules/participante/participante_shell.dart';
 import '../modules/participante/screens/avisos_screen.dart';
@@ -202,6 +203,7 @@ GoRouter criarRouter({String initialLocation = '/'}) => GoRouter(
               routes: [
                 GoRoute(path: 'pedidos', builder: (_, _) => const PedidosScreen()),
                 GoRoute(path: 'contas', builder: (_, _) => const ContasScreen()),
+                GoRoute(path: 'permissoes', builder: (_, _) => const PermissoesScreen()),
                 GoRoute(path: 'elencos', builder: (_, _) => const ImportarElencosScreen()),
                 GoRoute(path: 'parametros', builder: (_, _) => const ParametrosScreen()),
                 GoRoute(
