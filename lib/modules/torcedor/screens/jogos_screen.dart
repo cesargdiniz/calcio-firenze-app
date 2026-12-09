@@ -1,4 +1,5 @@
 import 'package:calcio_regras/calcio_regras.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,7 +14,9 @@ import '../../../shared/theme/app_text_styles.dart';
 import '../../../shared/widgets/basicos.dart';
 import '../../../shared/widgets/card_jogo.dart';
 import '../../../shared/widgets/datas_copa.dart';
+import '../../participante/participante_controller.dart';
 import '../widgets/com_painel.dart';
+import '../widgets/partidas_do_time.dart';
 import 'time_screen.dart';
 import '../../../shared/widgets/seletor_fase.dart';
 import '../../../shared/layout/tela_larga.dart';
@@ -51,6 +54,35 @@ class _JogosState extends State<_Jogos> {
 
   /// Mostrando as datas reservadas da Copa (só no Master, 1º turno).
   bool _copa = false;
+
+  /// Modo "Por time": todos os jogos de um time na temporada.
+  bool _porTime = false;
+
+  /// Time do participante logado, para abrir "Por time" nele.
+  String? get _meuTime {
+    if (!widget.rotaBase.startsWith('/participante')) return null;
+    final s = context.read<ParticipanteController>().state;
+    return s is ParticipantePronto ? s.pessoal.time.id : null;
+  }
+
+  Widget _modo() => SegmentedButton<bool>(
+    key: const ValueKey('modo-jogos'),
+    showSelectedIcon: false,
+    segments: const [
+      ButtonSegment(value: false, label: Text('Por rodada')),
+      ButtonSegment(value: true, label: Text('Por time')),
+    ],
+    selected: {_porTime},
+    onSelectionChanged: (s) => setState(() => _porTime = s.first),
+  );
+
+  Widget _porTimeLista(Painel painel) => JogosPorTime(
+    partidas: painel.partidas,
+    times: painel.times.values.toList(),
+    local: painel.local,
+    timeInicial: _meuTime,
+    onAbrir: (p) => context.go('${widget.rotaBase}/${p.id}'),
+  );
 
   static int _turnoDa(Etapa e) => e.turno == 0 ? 2 : e.turno;
 
@@ -163,12 +195,35 @@ class _JogosState extends State<_Jogos> {
       local: painel.local,
       onTap: () => context.go('${widget.rotaBase}/${p.id}'),
     );
+    if (_porTime) {
+      if (TelaLarga.de(context)) {
+        return PaginaLarga(
+          titulo: 'Jogos',
+          subtitulo: '${painel.categoria.nome} · todos os jogos de cada time',
+          topo: [_modo()],
+          principal: [_porTimeLista(painel)],
+          lateral: const [AtalhoCalendario()],
+        );
+      }
+      return ListView(
+        padding: TelaLarga.margens(context),
+        children: [
+          const CabecalhoTela('Jogos'),
+          const SizedBox(height: AppSpacing.md),
+          Align(alignment: Alignment.centerLeft, child: _modo()),
+          const SizedBox(height: AppSpacing.md),
+          _porTimeLista(painel),
+        ],
+      );
+    }
     if (TelaLarga.de(context)) {
       return PaginaLarga(
         titulo: 'Jogos',
         subtitulo: '${painel.categoria.nome} · calendário e resultados',
         acao: compartilhar,
         topo: [
+          _modo(),
+          const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.lg,
             runSpacing: AppSpacing.sm,
@@ -216,6 +271,8 @@ class _JogosState extends State<_Jogos> {
         ),
         const SizedBox(height: AppSpacing.md),
         const AtalhoCalendario(),
+        const SizedBox(height: AppSpacing.md),
+        Align(alignment: Alignment.centerLeft, child: _modo()),
         const SizedBox(height: AppSpacing.md),
         Align(alignment: Alignment.centerLeft, child: seletor),
         const SizedBox(height: AppSpacing.md),

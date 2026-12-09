@@ -402,6 +402,14 @@ void main() {
       await t.pumpAndSettle();
       await _capturar(t, '08t_tela_do_time');
     });
+    _tela('05p jogos por time', (t) async {
+      await _abrir(t, '/torcedor/jogos');
+      await _tocar(t, 'Por time');
+      await _tocar(t, 'Sampdoria');
+      await _capturar(t, '05p_jogos_por_time');
+      await _rolar(t, 900);
+      await _capturar(t, '05q_jogos_por_time_rolada');
+    });
     _tela('11t trocar confronto', (t) async {
       final dados = montarCategoriaSorteada(Categoria.master, demonstracao: false);
       await _abrir(t, '/organizacao/jogos', sessao: _org, organizacao: {'org1'}, dados: dados);
