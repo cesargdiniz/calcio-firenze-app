@@ -1,17 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/categoria.dart';
-import '../links.dart';
+import '../links.dart' show abrirLink;
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import 'basicos.dart';
 
-/// Livro de regras da temporada (PDF no site; o app abre no navegador ou no
-/// leitor de PDF do aparelho). Para trocar o arquivo basta publicar o site:
-/// as versões das lojas abrem sempre o endereço.
+/// Livro de regras da temporada: o próprio documento da Organização no
+/// Google Docs, em modo de leitura. Toda edição no documento aparece no app na
+/// hora, sem publicar o site nem nova versão nas lojas.
+const docLivroDeRegrasMaster2027 = '1Oh_7AXFMTNhMYDg1q_4xQ9aHZyg_o9QuEQT9zocV0rE';
+
 String? urlLivroDeRegras(Categoria c) => switch (c) {
-  Categoria.master => '$siteCalcio/regulamento/master-2027.pdf',
+  Categoria.master => 'https://docs.google.com/document/d/$docLivroDeRegrasMaster2027/preview',
   _ => null,
 };
 
@@ -49,7 +51,7 @@ class CartaoLivroDeRegras extends StatelessWidget {
                     Text(
                       url == null
                           ? 'O regulamento do ${categoria.nome} ainda não foi publicado.'
-                          : 'Regulamento do ${categoria.nome} · PDF',
+                          : 'Regulamento do ${categoria.nome} · sempre a versão mais recente',
                       style: AppTextStyles.pequeno,
                     ),
                   ],
