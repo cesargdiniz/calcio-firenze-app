@@ -1,7 +1,8 @@
 name: Escudos
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [claude/escudo-sassuolo]
 
 jobs:
   escudos:
