@@ -1,8 +1,7 @@
 name: Trocas do Master
 
 on:
-  push:
-    branches: [claude/trocas-master-2027]
+  workflow_dispatch:
 
 jobs:
   trocas:
@@ -17,7 +16,7 @@ jobs:
       - name: Trocas
         env:
           CONTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          GRAVAR: 'true'
+          GRAVAR: 'false'
         run: |
           printf '%s' "$CONTA" > "$RUNNER_TEMP/conta.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/conta.json"
