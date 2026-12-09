@@ -10,7 +10,7 @@ import 'fluxo_torcedor_test.dart' show abrirComoTorcedor;
 void main() {
   test('o Master tem o livro de regras publicado no site', () {
     expect(urlLivroDeRegras(Categoria.master), endsWith('/regulamento/master-2027.pdf'));
-    expect(File('web/regulamento/master-2027.pdf').existsSync(), isTrue);
+    expect(File('site/regulamento/master-2027.pdf').existsSync(), isTrue);
     expect(urlLivroDeRegras(Categoria.livre), isNull);
   });
 
