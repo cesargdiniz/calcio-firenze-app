@@ -1,0 +1,32 @@
+name: Confronto da abertura
+
+on:
+  push:
+    branches: [claude/confronto-abertura]
+
+jobs:
+  confronto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: flutter pub get
+      - run: npm install --no-audit --no-fund
+        working-directory: tool/confronto
+      - name: Confronto
+        env:
+          CONTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GRAVAR: 'false'
+        run: |
+          printf '%s' "$CONTA" > "$RUNNER_TEMP/conta.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/conta.json"
+          trap 'rm -f "$RUNNER_TEMP/conta.json"' EXIT
+          node tool/confronto/ler.js "$RUNNER_TEMP/entrada.json"
+          TZ=America/Sao_Paulo dart run tool/confronto_abertura.dart "$RUNNER_TEMP/entrada.json" "$RUNNER_TEMP/plano.json"
+          if [ "$GRAVAR" = "true" ]; then node tool/confronto/gravar.js "$RUNNER_TEMP/plano.json"; else echo "Simulação: nada gravado."; fi
