@@ -81,6 +81,7 @@ class _JogosState extends State<_Jogos> {
     times: painel.times.values.toList(),
     local: painel.local,
     timeInicial: _meuTime,
+    largo: TelaLarga.de(context),
     onAbrir: (p) => context.go('${widget.rotaBase}/${p.id}'),
   );
 
@@ -200,7 +201,7 @@ class _JogosState extends State<_Jogos> {
         return PaginaLarga(
           titulo: 'Jogos',
           subtitulo: '${painel.categoria.nome} · todos os jogos de cada time',
-          topo: [_modo()],
+          topo: [Align(alignment: Alignment.centerLeft, child: _modo())],
           principal: [_porTimeLista(painel)],
           lateral: const [AtalhoCalendario()],
         );
@@ -222,7 +223,7 @@ class _JogosState extends State<_Jogos> {
         subtitulo: '${painel.categoria.nome} · calendário e resultados',
         acao: compartilhar,
         topo: [
-          _modo(),
+          Align(alignment: Alignment.centerLeft, child: _modo()),
           const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.lg,

@@ -405,7 +405,9 @@ void main() {
     _tela('05p jogos por time', (t) async {
       await _abrir(t, '/torcedor/jogos');
       await _tocar(t, 'Por time');
-      await _tocar(t, 'Sampdoria');
+      await _capturar(t, '05o_jogos_por_time_escolher');
+      await t.tap(find.byKey(const ValueKey('time-SAM')));
+      await t.pumpAndSettle();
       await _capturar(t, '05p_jogos_por_time');
       await _rolar(t, 900);
       await _capturar(t, '05q_jogos_por_time_rolada');

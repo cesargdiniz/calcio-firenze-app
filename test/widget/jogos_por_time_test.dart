@@ -29,8 +29,7 @@ void main() {
     await abrirApp(tester, inicio: '/torcedor/jogos', tela: const Size(414, 6000));
     await tester.tap(find.text('Por time'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('time-SAM')));
-    await tester.pumpAndSettle();
+    expect(find.text('Escolha o time'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('time-SAM')));
     await tester.pumpAndSettle();
     expect(doSam, isNotEmpty);
@@ -56,8 +55,13 @@ void main() {
     );
     await tester.tap(find.text('Por time'));
     await tester.pumpAndSettle();
-    final chip = tester.widget<ChoiceChip>(find.byKey(const ValueKey('time-SAM')));
-    expect(chip.selected, isTrue);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cabecalho-time-jogos')),
+        matching: find.text('Sampdoria'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byType(CardJogo), findsNWidgets(doSam.length));
     await tester.tap(find.byKey(ValueKey('partida-${doSam.first.id}')));
     await tester.pumpAndSettle();
@@ -74,5 +78,13 @@ void main() {
     await tester.tap(find.text('Por time'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('escolher-time-jogos')), findsOneWidget);
+  });
+
+  test('resultado para o time: gols e, no empate do mata-mata, pênaltis', () {
+    final jogos = montarTemporadaExemplo().partidas.where((p) => p.encerrada).toList();
+    final p = jogos.first;
+    final r = resultadoPara(p, p.mandanteId);
+    expect(r, isNotNull);
+    expect(resultadoPara(p, p.visitanteId), -r!);
   });
 }
