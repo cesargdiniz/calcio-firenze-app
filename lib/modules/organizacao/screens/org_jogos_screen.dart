@@ -234,7 +234,7 @@ class _JogosState extends State<_Jogos> {
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Text(
                         '${antes.rodada}ª rodada · ${dataHoraJogo(antes.inicio)}: '
-                        '${sigla(antes.mandanteId)} x ${sigla(antes.visitanteId)} → '
+                        '${sigla(antes.mandanteId)} x ${sigla(antes.visitanteId)} vira '
                         '${sigla(depois.mandanteId)} x ${sigla(depois.visitanteId)}',
                         style: AppTextStyles.pequeno.copyWith(
                           fontWeight: antes.id == jogo.id ? FontWeight.w700 : null,
