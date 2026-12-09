@@ -36,10 +36,6 @@ import '../modules/torcedor/screens/jogos_screen.dart';
 import '../modules/torcedor/screens/suspensos_screen.dart';
 import '../modules/torcedor/torcedor_shell.dart';
 import '../modules/torcedor/widgets/times_da_categoria.dart';
-import '../modules/torcedor/screens/time_screen.dart';
-import '../modules/torcedor/widgets/com_painel.dart';
-import '../shared/theme/app_colors.dart';
-import '../shared/widgets/basicos.dart';
 import '../shared/layout/lista_e_detalhe.dart';
 
 GoRoute _jogos(String base) => GoRoute(
@@ -66,26 +62,6 @@ GoRouter criarRouter({String initialLocation = '/'}) => GoRouter(
       routes: [
         // Gestão (superconta): mudar jogos de dia arrastando.
         GoRoute(path: 'rearranjar', builder: (_, _) => const RearranjarCalendarioScreen()),
-      ],
-    ),
-
-    // Tela do time (elenco, campanha e partidas): por cima de qualquer perfil.
-    GoRoute(
-      path: '/time/:id',
-      builder: (_, estado) => _TelaDoTime(
-        timeId: estado.pathParameters['id']!,
-        partidas: estado.uri.queryParameters['aba'] == 'partidas',
-      ),
-      routes: [
-        GoRoute(
-          path: 'jogo/:partida',
-          builder: (_, estado) => Scaffold(
-            backgroundColor: AppColors.fundo,
-            body: SafeArea(
-              child: JogoDetalheScreen(partidaId: estado.pathParameters['partida']!),
-            ),
-          ),
-        ),
       ],
     ),
 
@@ -283,28 +259,3 @@ GoRouter criarRouter({String initialLocation = '/'}) => GoRouter(
 /// Id do jogo aberto na área da Organização (para marcar na lista).
 String? _idDoJogo(String rota) =>
     RegExp(r'^/organizacao/jogos/([^/]+)').firstMatch(rota)?.group(1);
-
-/// Monta a tela do time com o painel da categoria escolhida.
-class _TelaDoTime extends StatelessWidget {
-  final String timeId;
-  final bool partidas;
-  const _TelaDoTime({required this.timeId, required this.partidas});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.fundo,
-    body: ComPainel(
-      builder: (context, painel) => painel.times.containsKey(timeId)
-          ? TimeScreen(painel: painel, timeId: timeId, partidas: partidas)
-          : Scaffold(
-              backgroundColor: AppColors.fundo,
-              appBar: AppBar(backgroundColor: AppColors.fundo),
-              body: const ListaVazia(
-                icone: Icons.shield_outlined,
-                titulo: 'Time não encontrado',
-                texto: 'Este time não é da categoria escolhida.',
-              ),
-            ),
-    ),
-  );
-}

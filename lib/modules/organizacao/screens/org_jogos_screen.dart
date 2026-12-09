@@ -18,6 +18,7 @@ import '../../../shared/widgets/card_jogo.dart';
 import '../../../shared/widgets/datas_copa.dart';
 import '../organizacao_controller.dart';
 import '../organizacao_shell.dart';
+import '../../torcedor/widgets/partidas_do_time.dart';
 import '../../../shared/widgets/seletor_fase.dart';
 import '../../../shared/layout/tela_larga.dart';
 
@@ -49,6 +50,9 @@ class _JogosState extends State<_Jogos> {
   bool _elim = false;
   Etapa? _etapa;
   bool _gerando = false;
+
+  /// Modo "Por time": todos os jogos de um time na temporada.
+  bool _porTime = false;
 
   /// Jogos da aba: a fase classificatória do turno ou o mata-mata dele (no
   /// 2º turno, também a grande final).
@@ -298,6 +302,28 @@ class _JogosState extends State<_Jogos> {
         const SizedBox(height: AppSpacing.md),
         Align(
           alignment: Alignment.centerLeft,
+          child: SegmentedButton<bool>(
+            key: const ValueKey('modo-jogos'),
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('Por rodada')),
+              ButtonSegment(value: true, label: Text('Por time')),
+            ],
+            selected: {_porTime},
+            onSelectionChanged: (s) => setState(() => _porTime = s.first),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (_porTime)
+          JogosPorTime(
+            partidas: o.dados.demonstracao ? const [] : o.dados.partidas,
+            times: o.dados.times,
+            local: o.dados.local,
+            onAbrir: (p) => context.go('/organizacao/jogos/${p.id}'),
+          )
+        else ...[
+        Align(
+          alignment: Alignment.centerLeft,
           child: SeletorFase(
             atual: (turno: _turno, eliminatorias: _elim),
             onEscolher: (f) => setState(() {
@@ -405,6 +431,7 @@ class _JogosState extends State<_Jogos> {
               style: TextStyle(fontFamily: 'OpenSans', fontSize: 11, color: AppColors.dica),
             ),
           ),
+        ],
       ],
     );
   }

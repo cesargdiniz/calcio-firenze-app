@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/usecases/montar_painel.dart';
@@ -12,12 +11,12 @@ import '../../../shared/widgets/basicos.dart';
 import '../../../shared/widgets/escudo.dart';
 import '../widgets/ficha_jogador.dart';
 import '../widgets/grafico_evolucao.dart';
-import '../widgets/partidas_do_time.dart';
 import '../../../shared/layout/tela_larga.dart';
 
-/// Abre a tela do time (toque no escudo), por cima de qualquer perfil.
-void abrirTime(BuildContext context, Painel painel, String timeId, {bool partidas = false}) =>
-    context.push('/time/$timeId${partidas ? '?aba=partidas' : ''}');
+/// Abre a tela do time (toque no escudo).
+void abrirTime(BuildContext context, Painel painel, String timeId) => Navigator.of(context).push(
+  MaterialPageRoute<void>(builder: (_) => TimeScreen(painel: painel, timeId: timeId)),
+);
 
 /// Escudo que abre a tela do time ao ser tocado.
 class EscudoClicavel extends StatelessWidget {
@@ -40,27 +39,14 @@ class EscudoClicavel extends StatelessWidget {
   );
 }
 
-/// Dirigente, títulos, campanha e destaques do time na temporada, e a aba
-/// com todos os jogos dele.
-class TimeScreen extends StatefulWidget {
+/// Dirigente, títulos, campanha e destaques do time na temporada.
+class TimeScreen extends StatelessWidget {
   final Painel painel;
   final String timeId;
-
-  /// Abre direto na aba Partidas.
-  final bool partidas;
-  const TimeScreen({super.key, required this.painel, required this.timeId, this.partidas = false});
-
-  @override
-  State<TimeScreen> createState() => _TimeScreenState();
-}
-
-class _TimeScreenState extends State<TimeScreen> {
-  late bool _partidas = widget.partidas;
+  const TimeScreen({super.key, required this.painel, required this.timeId});
 
   @override
   Widget build(BuildContext context) {
-    final painel = widget.painel;
-    final timeId = widget.timeId;
     final p = perfilDoTime(painel, timeId);
     final c = p.campanha;
     String juntos(List<String> nomes) => nomes.join(' · ');
@@ -157,10 +143,6 @@ class _TimeScreenState extends State<TimeScreen> {
                   child: ElencoPublico(painel: painel, timeId: timeId),
                 ),
                 BlocoLargo(titulo: 'Evolução na tabela · $turnoGraficoº turno', child: grafico),
-                BlocoLargo(
-                  titulo: 'Partidas',
-                  child: PartidasDoTime(painel: painel, timeId: timeId),
-                ),
               ],
               lateral: [
                 info,
@@ -181,20 +163,6 @@ class _TimeScreenState extends State<TimeScreen> {
             style: AppTextStyles.pequeno,
           ),
           const SizedBox(height: AppSpacing.lg),
-          SegmentedButton<bool>(
-            key: const ValueKey('abas-time'),
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: Text('Time')),
-              ButtonSegment(value: true, label: Text('Partidas')),
-            ],
-            selected: {_partidas},
-            onSelectionChanged: (s) => setState(() => _partidas = s.first),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (_partidas)
-            PartidasDoTime(painel: painel, timeId: timeId)
-          else ...[
           info,
           const SizedBox(height: AppSpacing.lg),
           const TituloSecao('Elenco'),
@@ -205,7 +173,6 @@ class _TimeScreenState extends State<TimeScreen> {
           const SizedBox(height: AppSpacing.lg),
           const TituloSecao('Destaques da temporada'),
           destaques,
-          ],
         ],
       ),
     ),

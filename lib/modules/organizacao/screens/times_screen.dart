@@ -323,14 +323,6 @@ class _EditarTimeState extends State<_EditarTime> {
           onPressed: _salvando || _nome.text.trim().isEmpty || _erroSigla != null ? null : _salvar,
           child: Text(_salvando ? 'Salvando…' : (widget.novo ? 'Adicionar time' : 'Salvar')),
         ),
-        if (!widget.novo) ...[
-          const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(
-            onPressed: () => context.push('/time/${widget.time.id}?aba=partidas'),
-            icon: const Icon(Icons.calendar_month_outlined),
-            label: const Text('Ver os jogos do time'),
-          ),
-        ],
         if (widget.org case final o?) ElencoEditavel(time: widget.time, org: o),
       ],
     );
