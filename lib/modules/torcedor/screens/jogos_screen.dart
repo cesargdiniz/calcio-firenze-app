@@ -81,6 +81,7 @@ class _JogosState extends State<_Jogos> {
     times: painel.times.values.toList(),
     local: painel.local,
     timeInicial: _meuTime,
+    largo: TelaLarga.de(context),
     onAbrir: (p) => context.go('${widget.rotaBase}/${p.id}'),
   );
 
