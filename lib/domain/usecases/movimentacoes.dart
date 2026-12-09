@@ -31,11 +31,15 @@ String consequenciaMovimentacao(TipoMovimentacao tipo) => switch (tipo) {
     'Art. 82: no 1º turno, o atleta vai para o Draft 2 e só volta por sorteio, nunca ao '
         'ex-clube. No 2º turno, fica fora do campeonato. Só é permitido um pedido por ano.',
   TipoMovimentacao.desligamento =>
-    'Art. 83.2: quem pede desligamento do Calcio não retorna no 2º turno, e o time não '
-        'tem direito a substituição.',
+    'Art. 83.2: não há substituição automática, e quem pede desligamento não volta à '
+        'competição no 2º turno. Com um atleta a menos, o time pode escolher um novo no '
+        'Draft 2, na ordem do sorteio e conforme os atletas disponíveis, sem prioridade por '
+        'estar em inferioridade numérica.',
   TipoMovimentacao.lesao =>
-    'Art. 83.2: o atleta não volta ao time, mesmo que se recupere. O time escolhe um '
-        'atleta a mais no Draft 2; depois do Draft 2, segue com um a menos.',
+    'Art. 83.2: não há substituição automática. Com um atleta a menos, o time pode '
+        'escolher um novo no Draft 2, na ordem do sorteio e conforme os atletas disponíveis, '
+        'sem prioridade por estar em inferioridade numérica. Lesão grave depois do Draft 2: '
+        'o time segue com um a menos.',
   TipoMovimentacao.trocaGoleiro =>
     'Arts. 83 e 83.1: só por lesão incapacitante com laudo ou por mudança de município. '
         'O substituto precisa já ter participado de alguma categoria; goleiro externo é '
