@@ -100,7 +100,8 @@ void main() {
   });
 
   testWidgets('sem arrastar: tocar na etiqueta, escolher Mover e tocar no dia', (t) async {
-    await abrir(t, sessao: _super);
+    // Janela alta: o aviso de baixo não cobre a grade.
+    await abrir(t, sessao: _super, altura: 1400);
     await t.tap(find.text('M 2').first);
     await t.pumpAndSettle();
     await t.tap(find.text('Mover os 2 jogos M juntos'));
