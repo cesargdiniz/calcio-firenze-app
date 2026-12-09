@@ -29,6 +29,8 @@ void main() {
     await abrirApp(tester, inicio: '/torcedor/jogos', tela: const Size(414, 6000));
     await tester.tap(find.text('Por time'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('time-SAM')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('time-SAM')));
     await tester.pumpAndSettle();
     expect(doSam, isNotEmpty);
