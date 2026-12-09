@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../calendario/consistencia_calendario.dart';
 import '../../../domain/entities/superconta.dart';
+import '../../../shared/links.dart';
+import '../../../shared/widgets/livro_de_regras.dart';
 import '../../../shared/theme/app_spacing.dart';
 import '../../../shared/theme/app_text_styles.dart';
 import '../../../shared/widgets/basicos.dart';
@@ -79,6 +81,13 @@ class GestaoScreen extends StatelessWidget {
             item('Times da temporada', rota: '/organizacao/gestao/times'),
             item('Regulamento e parâmetros', rota: '/organizacao/gestao/parametros'),
             item('Campeões', rota: '/organizacao/gestao/campeoes'),
+            if (urlLivroDeRegras(o.categoria) case final url?)
+              ListTile(
+                title: const Text('Livro de regras 2027', style: AppTextStyles.rotulo),
+                subtitle: const Text('Abre o PDF do regulamento', style: AppTextStyles.pequeno),
+                trailing: const Icon(Icons.open_in_new_rounded, color: AppColors.dica, size: 20),
+                onTap: () => abrirLink(url),
+              ),
           ]),
           grupo('Elencos', [
             item('Importar elencos do turno', rota: '/organizacao/gestao/elencos'),
