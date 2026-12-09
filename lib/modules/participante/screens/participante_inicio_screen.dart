@@ -106,6 +106,15 @@ class ParticipanteInicioScreen extends StatelessWidget {
               onTap: () => context.go('/participante/jogos/${s.proximoJogo!.id}'),
             )
           : null;
+      final todosOsJogos = Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const ValueKey('jogos-do-time'),
+          onPressed: () => context.push('/time/${s.time.id}?aba=partidas'),
+          icon: const Icon(Icons.calendar_month_outlined),
+          label: const Text('Todos os jogos do time'),
+        ),
+      );
 
       if (TelaLarga.de(context)) {
         return PaginaLarga(
@@ -126,7 +135,13 @@ class ParticipanteInicioScreen extends StatelessWidget {
             ),
           ],
           lateral: [
-            if (proximo != null) BlocoLargo(titulo: 'Próximo jogo', child: proximo),
+            BlocoLargo(
+              titulo: 'Próximo jogo',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [?proximo, todosOsJogos],
+              ),
+            ),
             BlocoLargo(
               titulo: 'Avisos',
               acao: 'Abrir',
@@ -168,6 +183,7 @@ class ParticipanteInicioScreen extends StatelessWidget {
           const TituloSecao('Pendências'),
           ...pendencias,
           if (proximo != null) ...[const TituloSecao('Próximo jogo'), proximo],
+          todosOsJogos,
         ],
       );
     },
