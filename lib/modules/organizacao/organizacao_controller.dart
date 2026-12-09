@@ -367,7 +367,7 @@ class OrganizacaoController extends Cubit<OrgStatus> {
     if (d.times.length != esperados) {
       throw StateError(
         'A categoria ${d.categoria.nome} tem $esperados times e há ${d.times.length} '
-        'cadastrados. Ajuste em Gestão › Times da temporada.',
+        'cadastrados. Ajuste em Gestão › Times e elencos.',
       );
     }
     final novos = const GerarCalendario()(

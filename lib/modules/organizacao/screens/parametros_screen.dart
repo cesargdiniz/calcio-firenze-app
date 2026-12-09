@@ -202,7 +202,7 @@ class _FormularioState extends State<_Formulario> {
     padding: TelaLarga.margens(context),
     children: [
       const VoltarGestao(),
-      CabecalhoTela('Regulamento e parâmetros', subtitulo: widget.titulo),
+      CabecalhoTela('Parâmetros', subtitulo: widget.titulo),
       const SizedBox(height: AppSpacing.md),
       Container(
         padding: const EdgeInsets.all(AppSpacing.md),

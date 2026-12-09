@@ -1,3 +1,4 @@
+import 'package:calcio_regras/calcio_regras.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../domain/repositories/auth_repository.dart';
 import '../../../shared/links.dart';
 import '../../../domain/entities/categoria.dart';
+import '../../../domain/entities/temporada.dart';
 import '../../../domain/entities/usuario.dart';
 import '../../../shared/widgets/livro_de_regras.dart';
 import '../../../shared/theme/app_colors.dart';
@@ -46,6 +48,22 @@ class PerfilScreen extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
       }
+    }
+  }
+
+  Future<void> _editarDados(BuildContext context, Pessoa eu) async {
+    final controller = context.read<ParticipanteController>();
+    final avisos = ScaffoldMessenger.of(context);
+    final r = await showDialog<(String, int?, Posicao?)>(
+      context: context,
+      builder: (_) => MeusDadosDialog(eu: eu, colegas: controller.colegas()),
+    );
+    if (r == null) return;
+    try {
+      await controller.editarMeusDados(nome: r.$1, numero: r.$2, posicao: r.$3);
+      avisos.showSnackBar(const SnackBar(content: Text('Seus dados foram atualizados.')));
+    } catch (_) {
+      avisos.showSnackBar(const SnackBar(content: Text('Não foi possível salvar. Tente de novo.')));
     }
   }
 
@@ -96,6 +114,26 @@ class PerfilScreen extends StatelessWidget {
               ),
             ],
           ),
+          if (s.pessoa.funcao == Funcao.atleta) ...[
+            const TituloSecao('Meus dados'),
+            Cartao(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: ListTile(
+                key: const ValueKey('meus-dados'),
+                leading: const Icon(Icons.badge_outlined, color: AppColors.texto2),
+                title: Text(
+                  [
+                    if (s.pessoa.numero != null) 'Nº ${s.pessoa.numero}',
+                    s.pessoa.posicao?.rotulo ?? 'Posição não informada',
+                  ].join(' · '),
+                  style: AppTextStyles.rotulo,
+                ),
+                subtitle: const Text('Mudar nome, número ou posição', style: AppTextStyles.pequeno),
+                trailing: const Icon(Icons.edit_outlined, color: AppColors.dica, size: 20),
+                onTap: () => _editarDados(context, s.pessoa),
+              ),
+            ),
+          ],
           const TituloSecao('Avisos'),
           Cartao(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
@@ -141,5 +179,110 @@ class PerfilScreen extends StatelessWidget {
         ],
       );
     },
+  );
+}
+
+/// Nome, número e posição de quem está logado. Devolve (nome, número,
+/// posição), ou nulo.
+class MeusDadosDialog extends StatefulWidget {
+  final Pessoa eu;
+
+  /// Os outros do elenco, para não repetir número.
+  final List<Pessoa> colegas;
+  const MeusDadosDialog({super.key, required this.eu, required this.colegas});
+
+  @override
+  State<MeusDadosDialog> createState() => _MeusDadosDialogState();
+}
+
+class _MeusDadosDialogState extends State<MeusDadosDialog> {
+  late final _nome = TextEditingController(text: widget.eu.nome);
+  late final _numero = TextEditingController(text: widget.eu.numero?.toString() ?? '');
+  late Posicao? _posicao = widget.eu.posicaoDeLinha;
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    _numero.dispose();
+    super.dispose();
+  }
+
+  int? get _numeroDigitado => int.tryParse(_numero.text.trim());
+
+  String? get _erroNumero {
+    if (_numero.text.trim().isEmpty) return null;
+    final n = _numeroDigitado;
+    if (n == null || n < 1 || n > 99) return 'De 1 a 99.';
+    final dono = widget.colegas.where((x) => x.numero == n).firstOrNull;
+    if (dono != null) return 'Já é de ${dono.nome}.';
+    return null;
+  }
+
+  bool get _valido {
+    final nome = _nome.text.trim();
+    return nome.isNotEmpty && nome.length <= 60 && _erroNumero == null;
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Meus dados'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const ValueKey('meu-nome'),
+            controller: _nome,
+            onChanged: (_) => setState(() {}),
+            textCapitalization: TextCapitalization.words,
+            maxLength: 60,
+            decoration: const InputDecoration(
+              labelText: 'Nome',
+              helperText: 'Como aparece na súmula e no elenco.',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            key: const ValueKey('meu-numero'),
+            controller: _numero,
+            onChanged: (_) => setState(() {}),
+            keyboardType: TextInputType.number,
+            maxLength: 2,
+            decoration: InputDecoration(labelText: 'Número da camisa', errorText: _erroNumero),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          const Text('Posição', style: AppTextStyles.rotulo),
+          const SizedBox(height: AppSpacing.sm),
+          if (widget.eu.goleiro)
+            const Text(
+              'Goleiro. Para mudar, fale com a Organização.',
+              style: AppTextStyles.pequeno,
+            )
+          else
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final x in Posicao.values.where((x) => x != Posicao.goleiro))
+                  ChoiceChip(
+                    label: Text(x.rotulo),
+                    selected: _posicao == x,
+                    onSelected: (sim) => setState(() => _posicao = sim ? x : null),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+      FilledButton(
+        onPressed: _valido
+            ? () => Navigator.pop(context, (_nome.text.trim(), _numeroDigitado, _posicao))
+            : null,
+        child: const Text('Salvar'),
+      ),
+    ],
   );
 }
