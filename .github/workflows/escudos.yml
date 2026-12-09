@@ -1,8 +1,7 @@
 name: Escudos
 
 on:
-  push:
-    branches: [claude/escudo-sassuolo]
+  workflow_dispatch:
 
 jobs:
   escudos:
@@ -17,7 +16,7 @@ jobs:
       - name: Escudos
         env:
           CONTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          GRAVAR: 'true'
+          GRAVAR: 'false'
         run: |
           printf '%s' "$CONTA" > "$RUNNER_TEMP/conta.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/conta.json"
