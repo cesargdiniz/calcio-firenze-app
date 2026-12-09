@@ -1,0 +1,28 @@
+name: Teste do escudo no navegador
+
+on:
+  push:
+    branches: [claude/escudo-web]
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Versão antiga (main) no Chrome
+        continue-on-error: true
+        run: |
+          git show origin/main:lib/shared/seletor_imagem.dart > /tmp/novo.dart.bak
+          cp lib/shared/seletor_imagem.dart /tmp/corrigido.dart
+          cp /tmp/novo.dart.bak lib/shared/seletor_imagem.dart
+          flutter test --platform chrome test/shared/seletor_imagem_test.dart || echo "ANTIGA FALHOU NO CHROME"
+          cp /tmp/corrigido.dart lib/shared/seletor_imagem.dart
+      - name: Versão corrigida no Chrome
+        run: flutter test --platform chrome test/shared/seletor_imagem_test.dart
