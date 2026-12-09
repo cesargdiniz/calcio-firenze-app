@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../domain/repositories/auth_repository.dart';
 import '../../../shared/links.dart';
+import '../../../domain/entities/categoria.dart';
+import '../../../domain/entities/usuario.dart';
+import '../../../shared/widgets/livro_de_regras.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_spacing.dart';
 import '../../../shared/theme/app_text_styles.dart';
@@ -102,6 +105,14 @@ class PerfilScreen extends StatelessWidget {
               () => context.go('/participante/avisos'),
             ),
           ),
+          const TituloSecao('Regulamento'),
+          for (final c in {
+            for (final v in p.usuario.vinculos)
+              if (v.status == StatusVinculo.aprovado) ?Categoria.deTemporada(v.temporadaId),
+          }) ...[
+            CartaoLivroDeRegras(c),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           const TituloSecao('Conta'),
           Cartao(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
