@@ -352,10 +352,51 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
   /// Dias com os jogos desmembrados: uma etiqueta por jogo.
   final _desmembrados = <DateTime>{};
 
-  /// Toque num dia com mais de um jogo: ver os jogos e desmembrar ou juntar.
+  /// Jogos escolhidos para mudar de dia tocando (sem arrastar): o próximo
+  /// toque num dia leva os jogos para lá.
+  _Arraste? _levando;
+
+  /// Toque num dia: com jogos escolhidos, leva para cá; senão abre o dia.
+  Future<void> _tocarDia(DateTime dia, List<JogoDoCalendario> jogos) async {
+    final levando = _levando;
+    if (levando != null) {
+      setState(() => _levando = null);
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      if (!_mesmoDia(levando.dia, dia)) await _mover(levando, dia);
+      return;
+    }
+    if (jogos.isNotEmpty) await _abrirDia(dia, jogos);
+  }
+
+  /// Escolhe jogos para levar a outro dia com o próximo toque.
+  void _escolherParaLevar(_Arraste a) {
+    setState(() => _levando = a);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(hours: 1),
+          content: Text(
+            'Toque no dia para onde levar ${a.competicao.sigla} '
+            '(${a.jogos.length} ${a.jogos.length == 1 ? 'jogo' : 'jogos'} de ${dataCurta(a.dia)}).',
+          ),
+          action: SnackBarAction(
+            label: 'Cancelar',
+            onPressed: () => setState(() => _levando = null),
+          ),
+        ),
+      );
+  }
+
+  /// Toque num dia com jogos: ver os jogos, escolher quais mudar de dia e
+  /// desmembrar ou juntar.
   Future<void> _abrirDia(DateTime dia, List<JogoDoCalendario> jogos) async {
     final separado = _desmembrados.contains(dia);
-    final escolha = await showDialog<bool>(
+    final porComp = <Competicao, List<JogoDoCalendario>>{};
+    for (final j in jogos) {
+      (porComp[j.competicao] ??= []).add(j);
+    }
+    final escolha = await showDialog<Object>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(dataCurta(dia)),
@@ -380,31 +421,57 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
                           style: AppTextStyles.corpo,
                         ),
                       ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(c, _Arraste(j.competicao, dia, [j])),
+                        child: const Text('Mover'),
+                      ),
                     ],
                   ),
                 ),
+              for (final MapEntry(key: comp, value: l) in porComp.entries)
+                if (l.length > 1)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => Navigator.pop(c, _Arraste(comp, dia, l)),
+                      icon: const Icon(Icons.open_with_rounded, size: 18),
+                      label: Text('Mover os ${l.length} jogos ${comp.sigla} juntos'),
+                    ),
+                  ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                separado
+                'Mover: depois toque no dia de destino (no celular é mais fácil que arrastar).',
+                style: AppTextStyles.pequeno,
+              ),
+              if (jogos.length > 1) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  separado
                     ? 'Os jogos deste dia estão separados: cada um tem a própria etiqueta.'
                     : 'Desmembrar mostra uma etiqueta por jogo, para levar só parte deles '
                           'para outro dia.',
                 style: AppTextStyles.pequeno,
-              ),
+                ),
+              ],
             ],
           ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Fechar')),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(separado ? 'Juntar' : 'Desmembrar'),
-          ),
+          if (jogos.length > 1)
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(separado ? 'Juntar' : 'Desmembrar'),
+            ),
         ],
       ),
     );
-    if (escolha != true || !mounted) return;
-    setState(() => separado ? _desmembrados.remove(dia) : _desmembrados.add(dia));
+    if (!mounted) return;
+    if (escolha case final _Arraste a) {
+      _escolherParaLevar(a);
+    } else if (escolha == true) {
+      setState(() => separado ? _desmembrados.remove(dia) : _desmembrados.add(dia));
+    }
   }
 
   /// Título dos meses: ocupa o espaço que sobra no celular; no computador,
@@ -706,7 +773,8 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
                 feriados: feriados,
                 onMover: widget.editavel ? _mover : null,
                 desmembrados: _desmembrados,
-                onDia: widget.editavel ? _abrirDia : null,
+                onDia: widget.editavel ? _tocarDia : null,
+                escolhendo: _levando != null,
               ),
           ],
         ),
@@ -787,6 +855,9 @@ class _GradeMes extends StatelessWidget {
   /// Toque num dia com mais de um jogo (modo de edição).
   final void Function(DateTime dia, List<JogoDoCalendario> jogos)? onDia;
 
+  /// Há jogos escolhidos para mudar de dia: qualquer dia aceita o toque.
+  final bool escolhendo;
+
   const _GradeMes({
     required this.ano,
     required this.mes,
@@ -795,6 +866,7 @@ class _GradeMes extends StatelessWidget {
     this.onMover,
     this.desmembrados = const {},
     this.onDia,
+    this.escolhendo = false,
   });
 
   @override
@@ -841,9 +913,9 @@ class _GradeMes extends StatelessWidget {
       onAcceptWithDetails: (d) => mover(d.data, dia),
       builder: (context, candidatos, _) => GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: abrir == null || todos.length < 2 ? null : () => abrir(dia, todos),
+        onTap: abrir == null || (todos.isEmpty && !escolhendo) ? null : () => abrir(dia, todos),
         child: MouseRegion(
-          cursor: todos.length < 2 ? MouseCursor.defer : SystemMouseCursors.click,
+          cursor: todos.isEmpty && !escolhendo ? MouseCursor.defer : SystemMouseCursors.click,
           child: _conteudo(context, dia, destacar: candidatos.isNotEmpty),
         ),
       ),
@@ -855,8 +927,7 @@ class _GradeMes extends StatelessWidget {
     final jogos = porDia[dia] ?? const {};
     final todos = [for (final l in jogos.values) ...l];
     final abrir = onDia;
-    final VoidCallback? aoTocar =
-        abrir == null || todos.length < 2 ? null : () => abrir(dia, todos);
+    final VoidCallback? aoTocar = abrir == null ? null : () => abrir(dia, todos);
     final domingo = dia.weekday == DateTime.sunday;
     // Celular: a célula tem uns 40 px; as etiquetas encolhem para caber.
     final estreito = MediaQuery.sizeOf(context).width < 640;

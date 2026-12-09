@@ -99,6 +99,22 @@ void main() {
     expect(AjustesCalendario.atual, {DateTime(2027, 1, 23, 19): DateTime(2027, 2, 25, 20, 30)});
   });
 
+  testWidgets('sem arrastar: tocar na etiqueta, escolher Mover e tocar no dia', (t) async {
+    // Janela alta: o aviso de baixo não cobre a grade.
+    await abrir(t, sessao: _super, altura: 1400);
+    await t.tap(find.text('M 2').first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Mover os 2 jogos M juntos'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Toque no dia para onde levar M'), findsOneWidget);
+    await t.tap(find.text('25').first);
+    await t.pumpAndSettle();
+    expect(AjustesCalendario.atual, {
+      DateTime(2027, 1, 22, 20, 30): DateTime(2027, 1, 25, 20, 30),
+      DateTime(2027, 1, 22, 21, 30): DateTime(2027, 1, 25, 21, 30),
+    });
+  });
+
   testWidgets('conta comum não rearranja', (t) async {
     await abrir(t, sessao: const Sessao(uid: 'org1', email: 'cesar@exemplo.com'));
     expect(find.text('Acesso restrito'), findsOneWidget);
