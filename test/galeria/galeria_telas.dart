@@ -402,6 +402,25 @@ void main() {
       await t.pumpAndSettle();
       await _capturar(t, '08t_tela_do_time');
     });
+    _tela('08w partidas do time', (t) async {
+      await _abrir(t, '/torcedor/tabela');
+      await t.tap(find.byType(EscudoClicavel).first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Partidas'));
+      await t.pumpAndSettle();
+      await _capturar(t, '08w_time_partidas');
+      await _rolar(t, 900);
+      await _capturar(t, '08x_time_partidas_rolada');
+      for (final f in ['Mata-mata', '2º turno']) {
+        if (find.text(f).evaluate().isNotEmpty) {
+          await _tocar(t, f);
+          await t.drag(find.byType(Scrollable).first, const Offset(0, 4000));
+          await t.pumpAndSettle();
+          await _capturar(t, '08y_time_partidas_filtro');
+          break;
+        }
+      }
+    });
     _tela('11t trocar confronto', (t) async {
       final dados = montarCategoriaSorteada(Categoria.master, demonstracao: false);
       await _abrir(t, '/organizacao/jogos', sessao: _org, organizacao: {'org1'}, dados: dados);
