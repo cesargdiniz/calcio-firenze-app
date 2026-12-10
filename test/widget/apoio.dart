@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:calcio_firenze/app/app.dart';
 import 'package:calcio_firenze/data/exemplo/temporada_exemplo.dart';
 import 'package:calcio_firenze/data/memoria/memoria_repositories.dart';
+import 'package:calcio_firenze/data/memoria/memoria_sumula_ao_vivo_repository.dart';
 import 'package:calcio_firenze/domain/entities/categoria.dart';
 import 'package:calcio_firenze/domain/entities/temporada.dart';
 import 'package:calcio_firenze/domain/entities/usuario.dart';
@@ -32,6 +33,7 @@ Future<MemoriaGestaoRepository> abrirApp(
   Map<String, List<Categoria>>? organizacaoPorCategoria,
   Map<String, String>? emailsDasContas,
   List<DadosTemporada> outrasTemporadas = const [],
+  MemoriaSumulaAoVivoRepository? aoVivo,
   Size tela = const Size(414, 896),
   double densidade = 3,
 }) async {
@@ -60,6 +62,7 @@ Future<MemoriaGestaoRepository> abrirApp(
       saidaPdf: saidaPdf ?? const SaidaPdfDoAparelho(),
       saidaImagem: saidaImagem ?? const SaidaImagemDoAparelho(),
       seletorImagem: seletorImagem ?? const SeletorImagemDoAparelho(),
+      aoVivo: aoVivo,
       initialLocation: inicio,
     ),
   );

@@ -7,6 +7,8 @@ import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_spacing.dart';
 import '../../../shared/theme/app_text_styles.dart';
 import '../../../shared/widgets/basicos.dart';
+import '../../../shared/widgets/jogos_ao_vivo.dart';
+import '../../../domain/entities/sumula_ao_vivo.dart';
 import '../widgets/com_painel.dart';
 import 'time_screen.dart';
 import '../../../shared/layout/tela_larga.dart';
@@ -26,6 +28,7 @@ class JogoDetalheScreen extends StatelessWidget {
     builder: (context, painel) {
       final p = painel.partida(partidaId);
       final s = p.sumula;
+      final aoVivo = s == null ? JogosAoVivo.de(context, p.id) : null;
       final mandante = painel.time(p.mandanteId);
       final visitante = painel.time(p.visitanteId);
       final nomes = painel.nomes;
@@ -46,7 +49,13 @@ class JogoDetalheScreen extends StatelessWidget {
                         style: AppTextStyles.info,
                       ),
                     ),
-                    s == null
+                    aoVivo != null
+                        ? Etiqueta(
+                            seloAoVivo(aoVivo),
+                            cor: Colors.white,
+                            fundo: aoVivo.etapa.emJogo ? AppColors.vermelho : AppColors.texto2,
+                          )
+                        : s == null
                         ? const Etiqueta.neutra('Agendado')
                         : const Etiqueta.verde('Encerrado'),
                   ],
@@ -61,7 +70,11 @@ class JogoDetalheScreen extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      s == null ? '×' : _placar(p),
+                      aoVivo != null
+                          ? '${aoVivo.golsMandante} : ${aoVivo.golsVisitante}'
+                          : s == null
+                          ? '×'
+                          : _placar(p),
                       style: AppTextStyles.placar.copyWith(fontSize: 36),
                     ),
                     Expanded(
@@ -102,6 +115,36 @@ class JogoDetalheScreen extends StatelessWidget {
                 style: AppTextStyles.corpo,
               ),
             ),
+          if (aoVivo != null && aoVivo.lances.isNotEmpty) ...[
+            const TituloSecao('Lances'),
+            _Lista([
+              for (final l in aoVivo.lances.reversed)
+                if (l.tipo != TipoLance.chegada)
+                  (
+                    l.tipo == TipoLance.gol || l.tipo == TipoLance.golContra
+                        ? const Icon(Icons.circle, size: 12, color: AppColors.verde)
+                        : Container(
+                            width: 10,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: l.tipo == TipoLance.amarelo
+                                  ? AppColors.amarelo
+                                  : AppColors.vermelho,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                    '${(nomes[l.pessoaId] ?? l.pessoaId).toUpperCase()}'
+                        '${l.tipo == TipoLance.golContra ? ' (contra)' : ''} · '
+                        '${painel.time(l.timeId).sigla}',
+                    l.momento,
+                  ),
+            ]),
+            const SizedBox(height: AppSpacing.xs),
+            const Text(
+              'Lances registrados pela mesa. O resultado vale depois da súmula assinada.',
+              style: AppTextStyles.pequeno,
+            ),
+          ],
           if (s != null && s.ausenteWo == null) ...[
             const TituloSecao('Gols'),
             s.gols.isEmpty

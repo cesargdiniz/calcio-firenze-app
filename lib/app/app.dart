@@ -10,6 +10,8 @@ import '../domain/usecases/gerar_calendario.dart';
 import '../domain/repositories/organizacao_repository.dart';
 import '../domain/repositories/preferencias_repository.dart';
 import '../domain/repositories/push_repository.dart';
+import '../domain/repositories/sumula_ao_vivo_repository.dart';
+import '../data/memoria/memoria_sumula_ao_vivo_repository.dart';
 import '../domain/repositories/temporada_repository.dart';
 import '../domain/repositories/usuario_repository.dart';
 import '../domain/usecases/montar_painel.dart';
@@ -29,6 +31,7 @@ import '../domain/repositories/campeoes_repository.dart';
 import '../modules/campeoes/campeoes_controller.dart';
 import 'router.dart';
 import '../shared/widgets/coluna_larga.dart';
+import '../shared/widgets/jogos_ao_vivo.dart';
 
 /// Raiz do app. As dependências chegam prontas (Firebase em produção,
 /// versões em memória nos testes).
@@ -51,6 +54,9 @@ class CalcioApp extends StatefulWidget {
 
   /// Dias mudados por uma superconta. Sem ele (testes), em memória.
   final CalendarioRepository? calendario;
+
+  /// Súmula ao vivo e assinatura do árbitro. Sem ele (testes), em memória.
+  final SumulaAoVivoRepository? aoVivo;
   final String initialLocation;
 
   const CalcioApp({
@@ -69,6 +75,7 @@ class CalcioApp extends StatefulWidget {
     this.push = const PushDesligado(),
     this.campeoes,
     this.calendario,
+    this.aoVivo,
     this.initialLocation = '/',
   });
 
@@ -93,6 +100,7 @@ class _CalcioAppState extends State<CalcioApp> {
             : null,
       );
   StreamSubscription<Map<DateTime, DateTime>>? _ajustes;
+  late final SumulaAoVivoRepository _aoVivo = widget.aoVivo ?? MemoriaSumulaAoVivoRepository();
 
   @override
   void initState() {
@@ -126,6 +134,7 @@ class _CalcioAppState extends State<CalcioApp> {
       RepositoryProvider<SaidaImagem>.value(value: widget.saidaImagem),
       RepositoryProvider<SeletorImagem>.value(value: widget.seletorImagem),
       RepositoryProvider<OrganizacaoRepository>.value(value: widget.organizacao),
+      RepositoryProvider<SumulaAoVivoRepository>.value(value: _aoVivo),
     ],
     child: MultiBlocProvider(
       providers: [
@@ -170,11 +179,15 @@ class _CalcioAppState extends State<CalcioApp> {
         // Pedido de notificações, uma vez, depois da escolha da categoria.
         builder: (context, child) => BlocBuilder<CategoriaController, CategoriaStatus>(
           bloc: _categoria,
-          builder: (_, status) => ColunaLarga(
-            child: PedidoNotificacoes(
-              push: widget.push,
-              pronto: status is CategoriaEscolhida,
-              child: child ?? const SizedBox.shrink(),
+          builder: (_, status) => JogosAoVivo(
+            repositorio: _aoVivo,
+            temporadaId: status is CategoriaEscolhida ? status.categoria.temporadaId : null,
+            child: ColunaLarga(
+              child: PedidoNotificacoes(
+                push: widget.push,
+                pronto: status is CategoriaEscolhida,
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         ),

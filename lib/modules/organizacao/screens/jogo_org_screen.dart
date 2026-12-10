@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../domain/entities/etapa.dart';
 import '../../../domain/repositories/temporada_repository.dart';
+import '../../../domain/entities/sumula_ao_vivo.dart';
+import '../../../domain/repositories/sumula_ao_vivo_repository.dart';
 import '../../calendario/calendario_controller.dart';
 import '../../calendario/consistencia_calendario.dart';
 import '../../../shared/format.dart';
@@ -82,22 +84,42 @@ class JogoOrgScreen extends StatelessWidget {
             ),
           ),
           const TituloSecao('Súmula'),
-          OutlinedButton.icon(
-            onPressed: () => abrirSumulaPdf(context, o.dados, p.id),
-            icon: const Icon(Icons.picture_as_pdf_outlined),
-            label: Text(s == null ? 'Súmula para imprimir (PDF)' : 'Súmula em PDF'),
+          StreamBuilder<SumulaAoVivo?>(
+            stream: context.read<SumulaAoVivoRepository>().observar(o.dados.id, p.id),
+            builder: (context, snap) {
+              final aoVivo = snap.data;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (s == null) ...[
+                    _BotaoAoVivo(partidaId: p.id, aoVivo: aoVivo),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  OutlinedButton.icon(
+                    // Súmula feita ao vivo: o PDF preenchido, com a assinatura.
+                    onPressed: () => aoVivo != null && aoVivo.etapa == EtapaAoVivo.fim
+                        ? abrirSumulaAoVivoPdf(context, o.dados, p, aoVivo)
+                        : abrirSumulaPdf(context, o.dados, p.id),
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    label: Text(
+                      s == null && aoVivo == null ? 'Súmula para imprimir (PDF)' : 'Súmula em PDF',
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: AppSpacing.md),
           if (s == null) ...[
-            const Text(
-              'Lance depois do jogo, a partir da súmula de papel ou da transmissão.',
-              style: AppTextStyles.corpo,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton.icon(
+            OutlinedButton.icon(
               onPressed: () => context.go('/organizacao/jogos/${p.id}/sumula'),
               icon: const Icon(Icons.edit_outlined),
               label: const Text('Lançar placar e súmula'),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            const Text(
+              'Para lançar depois do jogo, a partir da súmula de papel ou da transmissão.',
+              style: AppTextStyles.pequeno,
             ),
           ] else ...[
             Cartao(
@@ -163,6 +185,39 @@ class JogoOrgScreen extends StatelessWidget {
       );
     },
   );
+}
+
+/// Botão de destaque da súmula ao vivo (começar ou continuar).
+class _BotaoAoVivo extends StatelessWidget {
+  final String partidaId;
+  final SumulaAoVivo? aoVivo;
+  const _BotaoAoVivo({required this.partidaId, required this.aoVivo});
+
+  @override
+  Widget build(BuildContext context) {
+    final etapa = aoVivo?.etapa;
+    final (rotulo, dica) = switch (etapa) {
+      null => ('Súmula ao vivo', 'Durante o jogo, na mesa: presença, gols e cartões.'),
+      EtapaAoVivo.presenca => ('Continuar súmula ao vivo', 'Marcando a presença.'),
+      EtapaAoVivo.fim => ('Continuar súmula ao vivo', 'Fim de jogo: falta a assinatura do árbitro.'),
+      _ => ('Continuar súmula ao vivo', 'Jogo em andamento.'),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 52,
+          child: FilledButton.icon(
+            onPressed: () => context.go('/organizacao/jogos/$partidaId/ao-vivo'),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: Text(rotulo),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(dica, style: AppTextStyles.pequeno, textAlign: TextAlign.center),
+      ],
+    );
+  }
 }
 
 /// Data, hora e local do jogo num formulário só.

@@ -8,6 +8,10 @@ import '../../domain/usecases/calendario_geral.dart';
 import '../../domain/usecases/montar_sumula_impressa.dart';
 import 'calendario_pdf.dart';
 import 'sumula_pdf.dart';
+import 'sumula_ao_vivo_pdf.dart';
+import '../../domain/entities/sumula_ao_vivo.dart';
+import '../../domain/usecases/montar_sumula_ao_vivo.dart';
+import 'package:calcio_regras/calcio_regras.dart';
 
 /// Entrega um PDF pronto a quem está usando o app (trocada por uma versão
 /// que só guarda o arquivo nos testes).
@@ -32,6 +36,28 @@ Future<void> abrirSumulaPdf(BuildContext context, DadosTemporada dados, String p
   try {
     final sumula = MontarSumulaImpressa()(dados, partidaId);
     final bytes = await gerarSumulaPdf(
+      sumula,
+      fonte: await rootBundle.load('assets/fonts/OpenSans-Regular.ttf'),
+      fonteNegrito: await rootBundle.load('assets/fonts/OpenSans-SemiBold.ttf'),
+    );
+    await saida.abrir(bytes, sumula.nomeArquivo);
+  } catch (_) {
+    avisos.showSnackBar(const SnackBar(content: Text('Não foi possível gerar o PDF da súmula.')));
+  }
+}
+
+/// Gera a súmula em PDF preenchida pela súmula ao vivo e entrega o PDF.
+Future<void> abrirSumulaAoVivoPdf(
+  BuildContext context,
+  DadosTemporada dados,
+  Partida partida,
+  SumulaAoVivo aoVivo,
+) async {
+  final saida = context.read<SaidaPdf>();
+  final avisos = ScaffoldMessenger.of(context);
+  try {
+    final sumula = montarSumulaAoVivoImpressa(dados, partida, aoVivo);
+    final bytes = await gerarSumulaAoVivoPdf(
       sumula,
       fonte: await rootBundle.load('assets/fonts/OpenSans-Regular.ttf'),
       fonteNegrito: await rootBundle.load('assets/fonts/OpenSans-SemiBold.ttf'),
