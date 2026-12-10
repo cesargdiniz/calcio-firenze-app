@@ -83,22 +83,36 @@ class _JogosPorTimeState extends State<JogosPorTime> {
 
   Time? _time(String id) => widget.times.where((t) => t.id == id).firstOrNull;
 
-  Widget _seletor(List<Time> times) => Wrap(
+  /// Grade de escudos que cabe na largura: uma fileira se der, senão duas
+  /// fileiras iguais (10 times = 2 × 5 no celular), senão três.
+  Widget _seletor(List<Time> times) => LayoutBuilder(
     key: const ValueKey('escolher-time-jogos'),
-    spacing: AppSpacing.sm,
-    runSpacing: AppSpacing.sm,
-    children: [
-      for (final t in times)
-        _BotaoTime(
-          key: ValueKey('time-${t.id}'),
-          time: t,
-          escolhido: t.id == _timeId,
-          onTap: () => setState(() {
-            _timeId = t.id;
-            _filtro = FiltroPartidas.todas;
-          }),
-        ),
-    ],
+    builder: (context, box) {
+      const espaco = AppSpacing.sm;
+      double largura(int colunas) => (box.maxWidth - espaco * (colunas - 1)) / colunas;
+      final n = times.length;
+      var colunas = n;
+      if (largura(colunas) < 60) colunas = (n / 2).ceil();
+      if (largura(colunas) < 48) colunas = (n / 3).ceil();
+      final lado = largura(colunas).clamp(40.0, 72.0);
+      return Wrap(
+        spacing: espaco,
+        runSpacing: espaco,
+        children: [
+          for (final t in times)
+            _BotaoTime(
+              key: ValueKey('time-${t.id}'),
+              time: t,
+              largura: lado,
+              escolhido: t.id == _timeId,
+              onTap: () => setState(() {
+                _timeId = t.id;
+                _filtro = FiltroPartidas.todas;
+              }),
+            ),
+        ],
+      );
+    },
   );
 
   @override
@@ -220,8 +234,15 @@ class _JogosPorTimeState extends State<JogosPorTime> {
 class _BotaoTime extends StatelessWidget {
   final Time time;
   final bool escolhido;
+  final double largura;
   final VoidCallback onTap;
-  const _BotaoTime({super.key, required this.time, required this.escolhido, required this.onTap});
+  const _BotaoTime({
+    super.key,
+    required this.time,
+    required this.escolhido,
+    required this.onTap,
+    this.largura = 64,
+  });
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -244,12 +265,12 @@ class _BotaoTime extends StatelessWidget {
           customBorder: const RoundedRectangleBorder(borderRadius: AppRadius.botao),
           onTap: onTap,
           child: SizedBox(
-            width: 64,
-            height: 68,
+            width: largura,
+            height: largura + 4,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Escudo(time, tamanho: 32),
+                Escudo(time, tamanho: (largura * 0.5).clamp(24.0, 32.0)),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   time.sigla,
