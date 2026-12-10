@@ -17,6 +17,8 @@ import '../modules/organizacao/screens/jogo_org_screen.dart';
 import '../modules/organizacao/screens/movimentacoes_screen.dart';
 import '../modules/organizacao/screens/org_jogos_screen.dart';
 import '../modules/organizacao/screens/sumula_screen.dart';
+import '../modules/organizacao/screens/sumula_ao_vivo_screen.dart';
+import '../modules/assinatura/assinatura_screen.dart';
 import '../modules/organizacao/screens/importar_elencos_screen.dart';
 import '../modules/organizacao/screens/org_inicio_screen.dart';
 import '../modules/organizacao/screens/parametros_screen.dart';
@@ -55,6 +57,11 @@ GoRouter criarRouter({String initialLocation = '/'}) => GoRouter(
   routes: [
     GoRoute(path: '/', builder: (_, _) => const SplashScreen()),
     GoRoute(path: '/entrar', builder: (_, _) => const EntradaScreen()),
+    // Link enviado ao árbitro pelo WhatsApp: assinatura da súmula, sem login.
+    GoRoute(
+      path: '/s/:codigo',
+      builder: (_, e) => AssinaturaScreen(codigo: e.pathParameters['codigo']!),
+    ),
     // Calendário de todas as categorias: aberto de qualquer perfil, por cima.
     GoRoute(
       path: '/calendario',
@@ -161,6 +168,10 @@ GoRouter criarRouter({String initialLocation = '/'}) => GoRouter(
                   path: ':id',
                   builder: (_, e) => JogoOrgScreen(partidaId: e.pathParameters['id']!),
                   routes: [
+                    GoRoute(
+                      path: 'ao-vivo',
+                      builder: (_, e) => SumulaAoVivoScreen(partidaId: e.pathParameters['id']!),
+                    ),
                     GoRoute(
                       path: 'sumula',
                       builder: (_, e) => SumulaScreen(

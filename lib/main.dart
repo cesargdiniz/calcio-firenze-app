@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 import 'data/firebase/firestore_calendario_repository.dart';
 import 'data/firebase/firestore_campeoes_repository.dart';
+import 'data/firebase/firestore_sumula_ao_vivo_repository.dart';
 import 'data/firebase/firebase_auth_repository.dart';
 import 'data/firebase/firebase_push_repository.dart';
 import 'data/firebase/firestore_temporada_repository.dart';
@@ -64,6 +65,7 @@ Future<void> main() async {
       push: push,
       campeoes: FirestoreCampeoesRepository(db),
       calendario: FirestoreCalendarioRepository(db),
+      aoVivo: FirestoreSumulaAoVivoRepository(db),
       initialLocation: inicio,
     ),
   );

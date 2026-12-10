@@ -93,6 +93,10 @@ service cloud.firestore {
       }
       match /decisoes/{id}  { allow read: if true; allow write: if organizacaoDe(t); }
 
+      // Súmula ao vivo (preenchida pela mesa durante o jogo): todos leem, para
+      // acompanhar o placar; só a Organização da categoria grava.
+      match /aoVivo/{id}    { allow read: if true; allow write: if organizacaoDe(t); }
+
       // Campeões da categoria (elencos, titulares e premiações), cadastrados
       // em Gestão: todos leem; só a Organização da categoria grava.
       match /campeoes/{id}  { allow read: if true; allow write: if organizacaoDe(t); }
@@ -158,6 +162,23 @@ service cloud.firestore {
         allow create, update: if organizacaoDe(t) || (proprio() && pedidoValido());
         allow delete: if organizacaoDe(t) || proprio();
       }
+    }
+
+    // Pedido de assinatura da súmula, enviado ao árbitro pelo WhatsApp. Quem
+    // tem o link (código aleatório) lê o pedido e assina uma vez só, sem
+    // login, até a data de validade. Ninguém lista os pedidos.
+    match /assinaturas/{codigo} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if organizacaoDe(request.resource.data.temporadaId)
+        && request.resource.data.assinadaEm == null;
+      allow delete: if organizacaoDe(resource.data.temporadaId);
+      allow update: if resource.data.assinadaEm == null
+        && request.time < resource.data.expiraEm
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['assinadaEm', 'observacoes'])
+        && request.resource.data.assinadaEm == request.time
+        && request.resource.data.observacoes is string
+        && request.resource.data.observacoes.size() <= 2000;
     }
 
     // Dias mudados no calendário oficial (calendario/ajustes): todos leem,

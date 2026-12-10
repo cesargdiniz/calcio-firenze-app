@@ -8,6 +8,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import 'basicos.dart';
 import 'escudo.dart';
+import 'jogos_ao_vivo.dart';
 
 /// Componente "Card/Jogo" do Figma.
 class CardJogo extends StatelessWidget {
@@ -57,7 +58,11 @@ class CardJogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = partida.sumula;
-    final placar = s == null
+    // Jogo sem súmula publicada, mas com a mesa registrando ao vivo.
+    final aoVivo = s == null ? JogosAoVivo.de(context, partida.id) : null;
+    final placar = aoVivo != null
+        ? '${aoVivo.golsMandante} : ${aoVivo.golsVisitante}'
+        : s == null
         ? '×'
         : s.ausenteWo != null
         ? (s.ausenteWo == partida.mandanteId ? '0 : 6' : '6 : 0')
@@ -71,7 +76,13 @@ class CardJogo extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(_info, style: AppTextStyles.info)),
-              s == null
+              aoVivo != null
+                  ? Etiqueta(
+                      seloAoVivo(aoVivo),
+                      cor: Colors.white,
+                      fundo: aoVivo.etapa.emJogo ? AppColors.vermelho : AppColors.texto2,
+                    )
+                  : s == null
                   ? const Etiqueta.neutra('Agendado')
                   : Etiqueta.verde(s.ausenteWo != null ? 'W.O.' : 'Encerrado'),
             ],
@@ -91,7 +102,7 @@ class CardJogo extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: s == null ? Colors.transparent : AppColors.cinzaSuave,
+                  color: s == null && aoVivo == null ? Colors.transparent : AppColors.cinzaSuave,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(placar, style: AppTextStyles.placar),

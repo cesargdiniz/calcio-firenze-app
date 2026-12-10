@@ -5,6 +5,9 @@ import 'theme/app_text_styles.dart';
 
 /// Endereços públicos do app (Firebase Hosting).
 const siteCalcio = 'https://calcio-firenze.web.app';
+
+/// Domínio do site, usado nos links enviados por WhatsApp.
+const siteOficial = 'https://www.calciofirenze.com.br';
 const urlPrivacidade = '$siteCalcio/privacidade';
 const urlSuporte = '$siteCalcio/suporte';
 
