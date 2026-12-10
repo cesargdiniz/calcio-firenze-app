@@ -1,0 +1,1 @@
+{ "name": "calcio-firenze-desfazer", "private": true, "dependencies": { "firebase-admin": "^13.0.0" } }
