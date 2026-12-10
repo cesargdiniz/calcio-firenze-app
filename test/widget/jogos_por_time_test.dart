@@ -80,6 +80,18 @@ void main() {
     expect(find.byKey(const ValueKey('escolher-time-jogos')), findsOneWidget);
   });
 
+  testWidgets('no celular (iPhone 15 Pro), os 10 times cabem em 2 fileiras de 5', (tester) async {
+    await abrirApp(tester, inicio: '/torcedor/jogos', tela: const Size(393, 852));
+    await tester.tap(find.text('Por time'));
+    await tester.pumpAndSettle();
+    final ys = <double>{
+      for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('time-')).evaluate())
+        tester.getTopLeft(find.byWidget(e.widget)).dy,
+    };
+    expect(ys.length, 2);
+  });
+
   test('resultado para o time: gols e, no empate do mata-mata, pênaltis', () {
     final jogos = montarTemporadaExemplo().partidas.where((p) => p.encerrada).toList();
     final p = jogos.first;
