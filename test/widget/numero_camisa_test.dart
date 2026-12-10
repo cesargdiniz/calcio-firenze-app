@@ -39,7 +39,7 @@ void main() {
 
     // O elenco fica no fim da tela: rola até ele.
     await t.scrollUntilVisible(
-      find.text('Toque no número para mudar a camisa de um atleta.'),
+      find.text('Toque no atleta para mudar o nome ou o número da camisa.'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
@@ -49,11 +49,11 @@ void main() {
     await t.tap(find.byIcon(Icons.edit_rounded).first);
     await t.pumpAndSettle();
 
-    await t.enterText(find.byType(TextField), '0');
+    await t.enterText(find.byKey(const ValueKey('dirigente-numero')), '0');
     await t.pump();
     expect(find.text('Use um número de 1 a 99.'), findsOneWidget);
 
-    await t.enterText(find.byType(TextField), '$ocupado');
+    await t.enterText(find.byKey(const ValueKey('dirigente-numero')), '$ocupado');
     await t.pump();
     final repetido = find.textContaining('O $ocupado já é de');
     final salvar = find.widgetWithText(FilledButton, 'Salvar');
@@ -61,12 +61,43 @@ void main() {
       expect(t.widget<FilledButton>(salvar).onPressed, isNull);
     }
 
-    await t.enterText(find.byType(TextField), '$livre');
+    await t.enterText(find.byKey(const ValueKey('dirigente-numero')), '$livre');
     await t.pump();
     await t.tap(salvar);
     await t.pumpAndSettle();
     expect(sam().where((p) => p.numero == livre), hasLength(1));
-    expect(find.textContaining('agora é o número $livre'), findsOneWidget);
+    expect(find.textContaining('número $livre'), findsWidgets);
+  });
+
+  testWidgets('dirigente muda o nome de um atleta do time', (t) async {
+    final gestao = await abrirApp(
+      t,
+      inicio: '/participante/time',
+      sessao: const Sessao(uid: 'u1', email: 'dirigente@exemplo.com'),
+      usuarios: {'u1': _conta(Papel.dirigente)},
+    );
+    await t.scrollUntilVisible(
+      find.text('Toque no atleta para mudar o nome ou o número da camisa.'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byIcon(Icons.edit_rounded).first);
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.edit_rounded).first);
+    await t.pumpAndSettle();
+    final campoNome = find.byKey(const ValueKey('dirigente-nome'));
+    final antigo = t.widget<TextField>(campoNome).controller!.text;
+    await t.enterText(campoNome, 'Nome Corrigido da Silva');
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'Salvar'));
+    await t.pumpAndSettle();
+    final nomes = [
+      for (final p in gestao.temporada.dados.pessoas)
+        if (p.timeId == 'SAM') p.nome,
+    ];
+    expect(nomes, contains('Nome Corrigido da Silva'));
+    expect(nomes, isNot(contains(antigo)));
   });
 
   testWidgets('atleta não muda números', (t) async {
