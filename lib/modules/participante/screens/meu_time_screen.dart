@@ -51,7 +51,7 @@ class MeuTimeScreen extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(AppSpacing.md, 8, AppSpacing.md, 4),
               child: Text(
-                'Toque no número para mudar a camisa de um atleta.',
+                'Toque no atleta para mudar o nome ou o número da camisa.',
                 style: AppTextStyles.pequeno,
               ),
             ),
@@ -59,7 +59,7 @@ class MeuTimeScreen extends StatelessWidget {
             _LinhaAtleta(
               l,
               onEditar: dirigente && l.pessoa.funcao == Funcao.atleta
-                  ? () => _editarNumero(context, l.pessoa, [for (final x in t.elenco) x.pessoa])
+                  ? () => _editarAtleta(context, l.pessoa, [for (final x in t.elenco) x.pessoa])
                   : null,
             ),
         ],
@@ -152,7 +152,7 @@ class _Contagem extends StatelessWidget {
 class _LinhaAtleta extends StatelessWidget {
   final LinhaElenco l;
 
-  /// Dirigente: toque no número para mudar a camisa.
+  /// Dirigente: toque no atleta para mudar nome e número.
   final VoidCallback? onEditar;
   const _LinhaAtleta(this.l, {this.onEditar});
 
@@ -173,7 +173,9 @@ class _LinhaAtleta extends StatelessWidget {
       if (l.detalhe != null && l.situacao != SituacaoAtleta.liberado) l.detalhe!,
     ].join(' · ');
 
-    return Padding(
+    return InkWell(
+      onTap: onEditar,
+      child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 8),
       child: Row(
         children: [
@@ -187,7 +189,7 @@ class _LinhaAtleta extends StatelessWidget {
               padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: Semantics(
                 button: true,
-                label: 'Mudar o número de ${x.nome}',
+                label: 'Editar ${x.nome}',
                 excludeSemantics: true,
                 child: InkWell(
                   onTap: onEditar,
@@ -222,6 +224,7 @@ class _LinhaAtleta extends StatelessWidget {
           ),
           Etiqueta(rotulo, cor: cor, fundo: fundo),
         ],
+      ),
       ),
     );
   }
@@ -271,15 +274,17 @@ class _TrocarEscudoState extends State<_TrocarEscudo> {
 }
 
 /// Dirigente: novo número da camisa (1 a 99, sem repetir no time; art. 47).
-Future<void> _editarNumero(BuildContext context, Pessoa atleta, List<Pessoa> elenco) async {
+/// O dirigente muda o nome e o número da camisa de um atleta do time.
+Future<void> _editarAtleta(BuildContext context, Pessoa atleta, List<Pessoa> elenco) async {
   final controller = context.read<ParticipanteController>();
   final avisos = ScaffoldMessenger.of(context);
   final usados = {
     for (final x in elenco)
       if (x.id != atleta.id && x.numero != null && x.funcao == Funcao.atleta) x.numero!: x.nome,
   };
+  final nome = TextEditingController(text: atleta.nome);
   final campo = TextEditingController(text: atleta.numero?.toString() ?? '');
-  final novo = await showDialog<int>(
+  final novo = await showDialog<(String, int)>(
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, setState) {
@@ -291,28 +296,51 @@ Future<void> _editarNumero(BuildContext context, Pessoa atleta, List<Pessoa> ele
             : usados[n] != null
             ? 'O $n já é de ${usados[n]}.'
             : null;
-        final valido = n != null && erro == null && n != atleta.numero;
+        final nomeNovo = nome.text.trim();
+        final valido = n != null &&
+            erro == null &&
+            nomeNovo.isNotEmpty &&
+            nomeNovo.length <= 60 &&
+            (n != atleta.numero || nomeNovo != atleta.nome);
         return AlertDialog(
-          title: Text('Número de ${atleta.nome}'),
-          content: TextField(
-            controller: campo,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            maxLength: 2,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) {
-              if (valido) Navigator.pop(c, n);
-            },
-            decoration: InputDecoration(
-              labelText: 'Número da camisa',
-              helperText: 'De 1 a 99, sem repetir no time.',
-              errorText: erro,
-            ),
+          title: Text('Editar ${atleta.nome}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const ValueKey('dirigente-nome'),
+                controller: nome,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 60,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: 'Nome',
+                  helperText: 'Como aparece na súmula e no elenco.',
+                  errorText: nomeNovo.isEmpty ? 'Informe o nome.' : null,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextField(
+                key: const ValueKey('dirigente-numero'),
+                controller: campo,
+                keyboardType: TextInputType.number,
+                maxLength: 2,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) {
+                  if (valido) Navigator.pop(c, (nomeNovo, n));
+                },
+                decoration: InputDecoration(
+                  labelText: 'Número da camisa',
+                  helperText: 'De 1 a 99, sem repetir no time.',
+                  errorText: erro,
+                ),
+              ),
+            ],
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancelar')),
             FilledButton(
-              onPressed: valido ? () => Navigator.pop(c, n) : null,
+              onPressed: valido ? () => Navigator.pop(c, (nomeNovo, n)) : null,
               child: const Text('Salvar'),
             ),
           ],
@@ -322,9 +350,9 @@ Future<void> _editarNumero(BuildContext context, Pessoa atleta, List<Pessoa> ele
   );
   if (novo == null) return;
   try {
-    await controller.alterarNumero(atleta.id, novo);
-    avisos.showSnackBar(SnackBar(content: Text('${atleta.nome} agora é o número $novo.')));
+    await controller.editarAtleta(atleta.id, nome: novo.$1, numero: novo.$2);
+    avisos.showSnackBar(SnackBar(content: Text('${novo.$1} atualizado: número ${novo.$2}.')));
   } catch (_) {
-    avisos.showSnackBar(const SnackBar(content: Text('Não foi possível mudar o número.')));
+    avisos.showSnackBar(const SnackBar(content: Text('Não foi possível salvar.')));
   }
 }

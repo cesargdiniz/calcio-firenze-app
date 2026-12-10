@@ -305,6 +305,17 @@ class ParticipanteController extends Cubit<ParticipanteStatus> {
     await _gestao.alterarNumero(dados.id, pessoaId, numero);
   }
 
+  /// O dirigente muda o nome e o número de um atleta do próprio time.
+  Future<void> editarAtleta(String pessoaId, {required String nome, required int? numero}) async {
+    final s = state;
+    final dados = _dados;
+    if (s is! ParticipantePronto || s.papel != Papel.dirigente || dados == null) return;
+    final l = s.time.elenco.where((l) => l.pessoa.id == pessoaId).firstOrNull;
+    if (l == null) return;
+    final p = l.pessoa;
+    await _gestao.editarPessoa(dados.id, p.comDados(nome: nome, numero: numero, posicao: p.posicao));
+  }
+
   /// Os outros do elenco de quem está logado (para não repetir número).
   List<Pessoa> colegas() {
     final s = state;

@@ -100,7 +100,7 @@ service cloud.firestore {
 
       // Elencos: nome e número são públicos (aparecem na súmula e na lista de
       // suspensos); só a Organização da categoria grava.
-      // O dirigente muda só o número da camisa (1 a 99) de quem é do time dele.
+      // O dirigente muda o nome e o número da camisa (1 a 99) de quem é do time dele.
       // Quem tem vínculo aprovado muda o próprio nome, número e posição de
       // linha (ser goleiro e ser dirigente continuam com a Organização).
       match /pessoas/{id}   {
@@ -129,10 +129,17 @@ service cloud.firestore {
               && request.resource.data.numero >= 1 && request.resource.data.numero <= 99))
           && (!('posicao' in request.resource.data) || request.resource.data.posicao == null
             || request.resource.data.posicao in ['zagueiro', 'lateral', 'meioCampo', 'atacante']);
+        // O dirigente muda nome e número (1 a 99) dos atletas do próprio time.
+        // A posição só aparece como campo novo vazio (documento antigo sem ela).
         allow update: if dirigenteDaPessoa()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['numero'])
-          && request.resource.data.numero is int
-          && request.resource.data.numero >= 1 && request.resource.data.numero <= 99;
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'numero', 'posicao'])
+          && (!('posicao' in request.resource.data.diff(resource.data).affectedKeys())
+            || request.resource.data.posicao == null)
+          && request.resource.data.nome is string
+          && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 60
+          && (request.resource.data.numero == null
+            || (request.resource.data.numero is int
+              && request.resource.data.numero >= 1 && request.resource.data.numero <= 99));
       }
 
       // Financeiro e documentos: só a Organização da categoria.
