@@ -91,7 +91,7 @@ void main() {
     await _tocar(
       tester,
       find.descendant(
-        of: find.ancestor(of: find.text(atrasado.nome), matching: find.byType(ListTile)),
+        of: find.ancestor(of: find.text(atrasado.nome), matching: find.byType(Row)).first,
         matching: find.text('Chegou'),
       ),
     );

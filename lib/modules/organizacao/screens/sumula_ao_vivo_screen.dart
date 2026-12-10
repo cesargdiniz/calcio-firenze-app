@@ -960,36 +960,49 @@ class _FolhaChegadaState extends State<_FolhaChegada> {
                 shrinkWrap: true,
                 children: [
                   for (final x in ausentes)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: SizedBox(
-                        width: 32,
-                        child: Text(
-                          x.numero == null ? '–' : '${x.numero}',
-                          style: AppTextStyles.placar.copyWith(fontSize: 18),
-                        ),
-                      ),
-                      title: Text(
-                        x.nome,
-                        style: _fora.contains(x.id)
-                            ? AppTextStyles.nome.copyWith(
-                                decoration: TextDecoration.lineThrough,
-                                color: AppColors.dica,
-                              )
-                            : AppTextStyles.nome,
-                      ),
-                      subtitle: _fora.contains(x.id)
-                          ? Text(
-                              'Suspenso ou impedido',
-                              style: AppTextStyles.pequeno.copyWith(color: AppColors.vermelho),
-                            )
-                          : null,
-                      trailing: _fora.contains(x.id)
-                          ? null
-                          : FilledButton(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 36,
+                            child: Text(
+                              x.numero == null ? '–' : '${x.numero}',
+                              style: AppTextStyles.placar.copyWith(fontSize: 18),
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  x.nome,
+                                  style: _fora.contains(x.id)
+                                      ? AppTextStyles.nome.copyWith(
+                                          decoration: TextDecoration.lineThrough,
+                                          color: AppColors.dica,
+                                        )
+                                      : AppTextStyles.nome,
+                                ),
+                                if (_fora.contains(x.id))
+                                  Text(
+                                    'Suspenso ou impedido',
+                                    style: AppTextStyles.pequeno.copyWith(color: AppColors.vermelho),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (!_fora.contains(x.id))
+                            FilledButton(
                               onPressed: () => Navigator.pop(context, x),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(96, 40),
+                                maximumSize: const Size(140, 48),
+                              ),
                               child: const Text('Chegou'),
                             ),
+                        ],
+                      ),
                     ),
                 ],
               ),
