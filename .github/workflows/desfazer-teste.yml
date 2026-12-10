@@ -1,8 +1,6 @@
 name: Desfazer teste da súmula
 
 on:
-  push:
-    branches: [claude/desfazer-teste-sumula]
   workflow_dispatch:
 
 jobs:
@@ -18,7 +16,7 @@ jobs:
       - name: Desfazer
         env:
           CONTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          GRAVAR: 'true'
+          GRAVAR: 'false'
         run: |
           printf '%s' "$CONTA" > "$RUNNER_TEMP/conta.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/conta.json"
