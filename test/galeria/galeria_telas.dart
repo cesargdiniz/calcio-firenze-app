@@ -8,6 +8,7 @@
 import 'dart:io';
 
 import 'package:calcio_firenze/app/app.dart';
+import 'package:calcio_regras/calcio_regras.dart';
 import 'package:calcio_firenze/data/exemplo/temporada_exemplo.dart';
 import 'package:calcio_firenze/data/memoria/memoria_repositories.dart';
 import 'package:calcio_firenze/domain/entities/categoria.dart';
@@ -771,12 +772,14 @@ void main() {
       await _capturar(t, '42_aovivo_gol');
     });
     _tela('43 fim e árbitro', (t) async {
-      final s = emJogo().copiar(etapa: EtapaAoVivo.fim, fim2: DateTime.now());
+      final s = emJogo().copiar(
+        etapa: EtapaAoVivo.fim,
+        fim2: DateTime.now(),
+        melhor: MelhorDaPartida(pessoaId: casa[3].id, timeId: p.mandanteId),
+        arbitro: const ArbitroSumula(nome: 'Rafael Lima', telefone: '(81) 98765-4321'),
+      );
       await org(t, '/organizacao/jogos/${p.id}/ao-vivo', await repo(s));
-      await t.enterText(find.widgetWithText(TextField, 'Nome do árbitro'), 'Rafael Lima');
-      await t.enterText(find.widgetWithText(TextField, 'WhatsApp do árbitro (com DDD)'), '(81) 98765-4321');
-      FocusManager.instance.primaryFocus?.unfocus();
-      await t.pumpAndSettle();
+      await _rolar(t, 500);
       await _capturar(t, '43_aovivo_fim');
     });
     PedidoAssinatura pedido(SumulaAoVivo s) {
