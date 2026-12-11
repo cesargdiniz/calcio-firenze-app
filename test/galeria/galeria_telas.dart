@@ -27,6 +27,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:calcio_firenze/modules/torcedor/screens/time_screen.dart';
 import 'package:calcio_firenze/shared/layout/tela_larga.dart';
+import 'package:calcio_firenze/data/memoria/memoria_sumula_ao_vivo_repository.dart';
+import 'package:calcio_firenze/domain/entities/sumula_ao_vivo.dart';
+import 'package:calcio_firenze/domain/usecases/montar_sumula_ao_vivo.dart';
+import 'package:calcio_firenze/modules/organizacao/screens/sumula_ao_vivo_screen.dart';
 
 /// Tamanho da tela capturada. O padrão é um celular comum, a 2x. Para as
 /// capturas da App Store (iPhone de 6,9", 1320 × 2868):
@@ -116,6 +120,7 @@ Future<MemoriaGestaoRepository> _abrir(
   String? categoria = 'master-2027',
   Map<String, List<Categoria>>? organizacaoPorCategoria,
   PushRepository push = const PushDesligado(),
+  MemoriaSumulaAoVivoRepository? aoVivo,
 }) async {
   tester.view.physicalSize = const Size(_largura * _densidade, _altura * _densidade);
   tester.view.devicePixelRatio = _densidade;
@@ -138,6 +143,7 @@ Future<MemoriaGestaoRepository> _abrir(
       montarSituacao: MontarSituacao(agora: agora),
       preferencias: MemoriaPreferencias(categoria),
       push: push,
+      aoVivo: aoVivo,
       initialLocation: rota,
     ),
   );
@@ -708,6 +714,124 @@ void main() {
       await org(t, '/organizacao/gestao/decisoes/dec-1');
       await _rolar(t, 500);
       await _capturar(t, '38_org_editar_decisao');
+    });
+  });
+
+  group('Súmula ao vivo', () {
+    Cronometro.animar = false;
+    final dados = _real();
+    final p = agendado;
+    final casa = atletasDoJogo(dados, p, p.mandanteId);
+    final fora = atletasDoJogo(dados, p, p.visitanteId);
+    LanceAoVivo lance(TipoLance tipo, int i, String time, int tempo, int minuto) => LanceAoVivo(
+      tipo: tipo,
+      pessoaId: (time == p.mandanteId ? casa : fora)[i].id,
+      timeId: time,
+      tempo: tempo,
+      minuto: minuto,
+    );
+    SumulaAoVivo emJogo() => SumulaAoVivo.nova(p).copiar(
+      etapa: EtapaAoVivo.segundoTempo,
+      presentes: {for (final x in [...casa.take(9), ...fora.take(9)]) x.id},
+      inicio1: DateTime.now().subtract(const Duration(minutes: 40)),
+      fim1: DateTime.now().subtract(const Duration(minutes: 18)),
+      inicio2: DateTime.now().subtract(const Duration(minutes: 12, seconds: 37)),
+      lances: [
+        lance(TipoLance.gol, 0, p.mandanteId, 1, 4),
+        lance(TipoLance.amarelo, 1, p.visitanteId, 1, 9),
+        lance(TipoLance.gol, 2, p.visitanteId, 1, 15),
+        lance(TipoLance.chegada, 9, p.mandanteId, 2, 2),
+        lance(TipoLance.gol, 3, p.mandanteId, 2, 11),
+      ],
+    );
+    Future<MemoriaSumulaAoVivoRepository> repo(SumulaAoVivo s) async {
+      final r = MemoriaSumulaAoVivoRepository();
+      await r.salvar(dados.id, s);
+      return r;
+    }
+
+    Future<void> org(WidgetTester t, String rota, MemoriaSumulaAoVivoRepository r) => _abrir(
+      t,
+      rota,
+      sessao: _org,
+      organizacao: {'org1'},
+      dados: dados,
+      aoVivo: r,
+    );
+
+    _tela('40 presença', (t) async {
+      final s = SumulaAoVivo.nova(p).copiar(presentes: {for (final x in casa.take(7)) x.id});
+      await org(t, '/organizacao/jogos/${p.id}/ao-vivo', await repo(s));
+      await _capturar(t, '40_aovivo_presenca');
+    });
+    _tela('41 jogo ao vivo', (t) async {
+      await org(t, '/organizacao/jogos/${p.id}/ao-vivo', await repo(emJogo()));
+      await _capturar(t, '41_aovivo_jogo');
+      await _tocar(t, 'Gol');
+      await _capturar(t, '42_aovivo_gol');
+    });
+    _tela('43 fim e árbitro', (t) async {
+      final s = emJogo().copiar(etapa: EtapaAoVivo.fim, fim2: DateTime.now());
+      await org(t, '/organizacao/jogos/${p.id}/ao-vivo', await repo(s));
+      await t.enterText(find.widgetWithText(TextField, 'Nome do árbitro'), 'Rafael Lima');
+      await t.enterText(find.widgetWithText(TextField, 'WhatsApp do árbitro (com DDD)'), '(81) 98765-4321');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.pumpAndSettle();
+      await _capturar(t, '43_aovivo_fim');
+    });
+    PedidoAssinatura pedido(SumulaAoVivo s) {
+      final textos = TextosSumulaAoVivo(dados, p, s);
+      final agora = DateTime.now();
+      return PedidoAssinatura(
+        codigo: 'K7Q2M9XH4P',
+        temporadaId: dados.id,
+        partidaId: p.id,
+        arbitroNome: 'Rafael Lima',
+        telefoneMascarado: '(81) 9••••-4321',
+        titulo: textos.titulo,
+        descricao: textos.descricao,
+        gols: textos.gols,
+        cartoes: [...textos.cartoes, ...textos.chegadas],
+        criadoEm: agora,
+        expiraEm: agora.add(const Duration(hours: 48)),
+      );
+    }
+
+    _tela('44 árbitro assina', (t) async {
+      final s = emJogo().copiar(etapa: EtapaAoVivo.fim);
+      final r = MemoriaSumulaAoVivoRepository();
+      await r.criarPedido(pedido(s));
+      await _abrir(t, '/s/K7Q2M9XH4P', aoVivo: r);
+      await t.enterText(find.byType(TextField), 'Jogo sem ocorrências. Boa conduta das equipes.');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.pumpAndSettle();
+      await t.tap(find.byType(Checkbox));
+      await t.pumpAndSettle();
+      await _capturar(t, '44_arbitro_assina');
+      await r.assinar('K7Q2M9XH4P', 'Jogo sem ocorrências.');
+      await t.pumpAndSettle();
+      await _capturar(t, '45_arbitro_assinada');
+    });
+    _tela('46 mesa vê assinada', (t) async {
+      final s = emJogo().copiar(
+        etapa: EtapaAoVivo.fim,
+        fim2: DateTime.now(),
+        arbitro: const ArbitroSumula(nome: 'Rafael Lima', telefone: '81987654321'),
+        codigo: 'K7Q2M9XH4P',
+      );
+      final r = await repo(s);
+      await r.criarPedido(pedido(s));
+      await r.assinar('K7Q2M9XH4P', 'Jogo sem ocorrências.');
+      await org(t, '/organizacao/jogos/${p.id}/ao-vivo', r);
+      await _rolar(t, 900);
+      await _capturar(t, '46_aovivo_assinada');
+    });
+    _tela('47 torcedor ao vivo', (t) async {
+      final r = await repo(emJogo());
+      await _abrir(t, '/torcedor/jogos/${p.id}', dados: dados, aoVivo: r);
+      await _capturar(t, '47_torcedor_jogo_aovivo');
+      await _abrir(t, '/torcedor/jogos', dados: dados, aoVivo: r);
+      await _capturar(t, '48_torcedor_jogos_aovivo');
     });
   });
 }
