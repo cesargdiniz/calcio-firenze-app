@@ -38,7 +38,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.textContaining('Não envie dados pessoais'),
       200,
-      scrollable: find.descendant(of: find.byType(ConversaDewson), matching: find.byType(Scrollable)),
+      scrollable: find.descendant(of: find.byType(ConversaDewson), matching: find.byType(Scrollable)).first,
     );
     expect(find.textContaining('Não envie dados pessoais'), findsOneWidget);
 
