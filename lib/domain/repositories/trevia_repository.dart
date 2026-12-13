@@ -54,13 +54,15 @@ abstract interface class TreviaRepository {
   /// Falso quando o app foi publicado sem o endereço da Trev.ia.
   bool get disponivel;
 
-  /// [conteudos] no formato do Gemini: `{role, parts}`.
+  /// [conteudos] no formato do Gemini: `{role, parts}`. [resumo] é a ficha
+  /// pública do campeonato ([FerramentasTrevia.resumo]).
   Future<RespostaTrevia> enviar({
     required String temporada,
     required String categoria,
     required String perfil,
     required List<Map<String, Object?>> conteudos,
     QuemPergunta? quem,
+    String? resumo,
   });
 }
 
@@ -78,5 +80,6 @@ class TreviaDesligado implements TreviaRepository {
     required String perfil,
     required List<Map<String, Object?>> conteudos,
     QuemPergunta? quem,
+    String? resumo,
   }) async => const RespostaErro('A Trev.ia ainda não está disponível.');
 }

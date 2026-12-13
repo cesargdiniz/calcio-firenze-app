@@ -38,6 +38,7 @@ class HttpTreviaRepository implements TreviaRepository {
     required String perfil,
     required List<Map<String, Object?>> conteudos,
     QuemPergunta? quem,
+    String? resumo,
   }) async {
     if (!disponivel) return const RespostaErro('A Trev.ia ainda não está disponível.');
     String? token;
@@ -58,6 +59,7 @@ class HttpTreviaRepository implements TreviaRepository {
             headers: {'content-type': 'application/json', 'x-firebase-appcheck': token},
             body: jsonEncode({'temporada': temporada, 'categoria': categoria, 'perfil': perfil,
               if (quem != null && quem.toJson().isNotEmpty) 'quem': quem.toJson(),
+              if (resumo != null && resumo.isNotEmpty) 'resumo': resumo,
               'conteudos': conteudos,
             }),
           )

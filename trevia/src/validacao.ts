@@ -5,7 +5,9 @@
 import { NOMES_FERRAMENTAS } from './ferramentas';
 
 export const LIMITES = {
-  bytesPedido: 96_000,
+  bytesPedido: 160_000,
+  /** Ficha pública do campeonato montada pelo app. */
+  caracteresResumo: 60_000,
   /** Assinatura de raciocínio que o Gemini anexa às chamadas de ferramenta. */
   caracteresAssinatura: 16_000,
   conteudos: 24,
@@ -55,7 +57,16 @@ export function quemValido(v: unknown): QuemPergunta | null {
   return Object.keys(q).length ? q : null;
 }
 
+/** Ficha do campeonato: texto puro, sem os marcadores que delimitam dados. */
+export function resumoValido(v: unknown): string | null {
+  if (typeof v !== 'string' || !v.trim()) return null;
+  if (v.length > LIMITES.caracteresResumo) falha('resumo grande demais');
+  return v.replace(/<<<|>>>/g, ' ').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ');
+}
+
 export interface Pedido {
+  /** Ficha pública do campeonato (tabela, jogos, cartões, artilharia). */
+  resumo: string | null;
   /** Primeiro nome, time e papel de quem pergunta (opcional). */
   quem: QuemPergunta | null;
   /** Documento da temporada no Firestore (ex.: master-2027). */
@@ -143,5 +154,5 @@ export function validarPedido(bruto: string): Pedido {
   if (conteudos[conteudos.length - 1].role !== 'user') falha('a conversa deve terminar na vez da pessoa');
   if (rodadasDesdeAPergunta(conteudos) > LIMITES.rodadasFerramenta) falha('ferramentas demais');
   const temporada = typeof o.temporada === 'string' && /^[a-z0-9-]{3,40}$/.test(o.temporada) ? o.temporada : null;
-  return { temporada, quem: quemValido(o.quem), categoria: o.categoria as Pedido['categoria'], perfil: o.perfil as Pedido['perfil'], conteudos };
+  return { temporada, resumo: resumoValido(o.resumo), quem: quemValido(o.quem), categoria: o.categoria as Pedido['categoria'], perfil: o.perfil as Pedido['perfil'], conteudos };
 }

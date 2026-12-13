@@ -15,6 +15,7 @@ class TreviaFalso implements TreviaRepository {
   final List<RespostaTrevia> respostas;
   final enviados = <List<Map<String, Object?>>>[];
   QuemPergunta? ultimoQuem;
+  String? ultimoResumo;
   TreviaFalso(this.respostas);
 
   @override
@@ -27,9 +28,11 @@ class TreviaFalso implements TreviaRepository {
     required String perfil,
     required List<Map<String, Object?>> conteudos,
     QuemPergunta? quem,
+    String? resumo,
   }) async {
     enviados.add([...conteudos]);
     ultimoQuem = quem;
+    ultimoResumo = resumo;
     return respostas.removeAt(0);
   }
 }
@@ -230,6 +233,37 @@ void main() {
         ),
       );
       expect(falso.ultimoQuem?.toJson(), {'nome': 'Cesar', 'time': 'Udinese'});
+      await c.close();
+    });
+  });
+
+  group('ficha do campeonato', () {
+    test('traz tabela, todos os jogos, cartões e artilharia, sem dados pessoais', () {
+      final r = ferramentas.resumo();
+      expect(r, contains('TABELA'));
+      expect(r, contains('TODOS OS JOGOS DA TEMPORADA'));
+      expect(r, contains('SUSPENSOS PARA O PRÓXIMO JOGO'));
+      expect(r, contains('ARTILHARIA'));
+      for (final l in painel.tabela) {
+        expect(r, contains(painel.times[l.timeId]!.nome));
+      }
+      expect(r.split('\n').where((l) => l.startsWith('- ') && l.contains(' x ')).length, greaterThanOrEqualTo(painel.partidas.length));
+      expect(r, isNot(contains('@')));
+      expect(r.length, lessThan(60000));
+    });
+
+    test('com o time de quem pergunta, traz o próximo jogo e o adversário', () {
+      final time = painel.times[painel.proximosJogos.first.mandanteId]!.nome;
+      final r = ferramentas.resumo(timeDeQuemPergunta: time);
+      expect(r, contains('TIME DE QUEM PERGUNTA: $time'));
+      expect(r, contains('Próximo adversário:'));
+    });
+
+    test('o controller manda a ficha junto da pergunta', () async {
+      final falso = TreviaFalso([const RespostaTexto('A líder é a Udinese.')]);
+      final c = TreviaController(falso);
+      await c.perguntar('quem lidera?', ContextoTrevia(categoria: 'Master', perfil: 'torcedor', painel: painel));
+      expect(falso.ultimoResumo, contains('TABELA'));
       await c.close();
     });
   });
