@@ -1,4 +1,4 @@
-import 'package:calcio_regras/calcio_regras.dart' show Partida;
+import 'package:calcio_regras/calcio_regras.dart' show Fase, Partida;
 
 import '../entities/campeoes.dart';
 import '../entities/sumula_ao_vivo.dart';
@@ -101,6 +101,113 @@ class FerramentasTrevia {
     if (p.local != null) 'local': p.local,
     if (p.sumula != null) 'placar': '${p.sumula!.golsMandante} x ${p.sumula!.golsVisitante}',
   };
+
+  static const _fases = {
+    Fase.quartas: 'Quartas de final',
+    Fase.semifinal: 'Semifinal',
+    Fase.finalTurno: 'Final do turno',
+    Fase.grandeFinal: 'Grande final',
+  };
+
+  /// Uma linha por jogo, do jeito que a IA lê melhor.
+  String _linhaJogo(Partida p) {
+    final m = _nomeTime(p.mandanteId);
+    final v = _nomeTime(p.visitanteId);
+    final etapa = p.fase == Fase.classificatoria
+        ? (p.rodada != null ? '${p.turno}º turno, rodada ${p.rodada}' : '${p.turno}º turno')
+        : _fases[p.fase]!;
+    final s = p.sumula;
+    String placar;
+    if (s == null) {
+      placar = '$m x $v (a jogar)';
+    } else if (s.ausenteWo != null) {
+      final ausente = _nomeTime(s.ausenteWo!);
+      placar = s.ausenteWo == p.mandanteId ? '$m 0 x 6 $v (W.O.: $ausente não compareceu)' : '$m 6 x 0 $v (W.O.: $ausente não compareceu)';
+    } else {
+      placar = '$m ${s.golsMandante} x ${s.golsVisitante} $v';
+      if (s.penaltis != null) placar += ' (pênaltis ${s.penaltis!.mandante} x ${s.penaltis!.visitante})';
+    }
+    return '- $etapa · ${quando(p.inicio)}${p.local != null ? ' · ${p.local}' : ''} · $placar';
+  }
+
+  /// Ficha com tudo que é público e frequente: vai junto de cada pergunta,
+  /// para a IA responder sem precisar chamar ferramentas. Sem telefone,
+  /// e-mail, valores ou pendências financeiras.
+  String resumo({String? timeDeQuemPergunta}) {
+    final b = StringBuffer()
+      ..writeln('CAMPEONATO: ${painel.categoria.nome} · ${painel.nomeTemporada}${painel.local.isNotEmpty ? ' · ${painel.local}' : ''}')
+      ..writeln('Times: ${(painel.times.values.map((t) => t.nome).toList()..sort()).join(', ')}.');
+
+    b
+      ..writeln()
+      ..writeln('TABELA (posição. time: pontos | jogos, vitórias, empates, derrotas | gols pró, gols contra, saldo)');
+    for (final l in painel.tabela) {
+      final sg = l.saldo > 0 ? '+${l.saldo}' : '${l.saldo}';
+      b.writeln(
+        '${l.posicao}. ${_nomeTime(l.timeId)}: ${l.pontos} pts | ${l.jogos}J ${l.vitorias}V ${l.empates}E ${l.derrotas}D | ${l.golsPro} GP, ${l.golsContra} GC, saldo $sg',
+      );
+    }
+
+    final meu = _time(timeDeQuemPergunta);
+    if (meu != null) {
+      final linha = painel.tabela.where((l) => l.timeId == meu.id).firstOrNull;
+      final prox = painel.proximosJogos.where((p) => p.mandanteId == meu.id || p.visitanteId == meu.id).firstOrNull;
+      b
+        ..writeln()
+        ..writeln('TIME DE QUEM PERGUNTA: ${meu.nome}${linha != null ? ' · ${linha.posicao}º lugar, ${linha.pontos} pts' : ''}');
+      if (prox == null) {
+        b.writeln('Próximo jogo: nenhum marcado.');
+      } else {
+        final adv = prox.mandanteId == meu.id ? prox.visitanteId : prox.mandanteId;
+        final la = painel.tabela.where((l) => l.timeId == adv).firstOrNull;
+        b
+          ..writeln('Próximo jogo:${_linhaJogo(prox).substring(1)}')
+          ..writeln('Próximo adversário: ${_nomeTime(adv)}${la != null ? ' (${la.posicao}º lugar, ${la.pontos} pts)' : ''}');
+      }
+      if (eu != null && eu!.time.id == meu.id) {
+        final s = eu!;
+        b.writeln(
+          'Situação de quem pergunta (${s.pessoa.nome}): ${s.amarelosNoCiclo} amarelo(s) no ciclo${s.pendurado ? ', PENDURADO' : ''}${s.suspenso ? ', SUSPENSO${s.motivoSuspensao != null ? ' (${s.motivoSuspensao})' : ''}' : ''}.',
+        );
+      }
+    }
+
+    if (aoVivo.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln('AO VIVO AGORA:');
+      for (final j in aoVivo) {
+        b.writeln('- ${_nomeTime(j.mandanteId)} ${j.golsMandante} x ${j.golsVisitante} ${_nomeTime(j.visitanteId)}');
+      }
+    }
+
+    final todos = [...painel.partidas]..sort((a, b) => a.inicio.compareTo(b.inicio));
+    b
+      ..writeln()
+      ..writeln('TODOS OS JOGOS DA TEMPORADA (em ordem de data; "a jogar" = ainda sem súmula):');
+    for (final p in todos) {
+      b.writeln(_linhaJogo(p));
+    }
+
+    b
+      ..writeln()
+      ..writeln('SUSPENSOS PARA O PRÓXIMO JOGO:${painel.suspensos.isEmpty ? ' ninguém.' : ''}');
+    for (final x in painel.suspensos) {
+      b.writeln('- ${x.pessoa.nome} (${x.time.nome}): ${x.motivo}${x.retorno != null ? ' · volta ${x.retorno}' : ''}');
+    }
+    b.writeln('PENDURADOS (2 amarelos no ciclo):${painel.pendurados.isEmpty ? ' ninguém.' : ''}');
+    for (final x in painel.pendurados) {
+      b.writeln('- ${x.pessoa.nome} (${x.time.nome})');
+    }
+
+    b
+      ..writeln()
+      ..writeln('ARTILHARIA (gols com autor na súmula; W.O. não conta):${painel.artilharia.isEmpty ? ' ninguém marcou ainda.' : ''}');
+    for (final a in painel.artilharia.take(15)) {
+      b.writeln('${a.posicao}. ${_nomePessoa(a.pessoaId)} (${_nomeTime(a.timeId)}): ${a.gols} gol(s)');
+    }
+    return b.toString();
+  }
 
   static Map<String, Object?> _naoAchei(String o) => {'erro': 'Não encontrei $o no Calcio Firenze.'};
 

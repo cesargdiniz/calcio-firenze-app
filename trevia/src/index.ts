@@ -135,7 +135,7 @@ export function criarTratador(deps: Dependencias) {
     const r = await perguntarAoGemini({
       chave: env.GEMINI_API_KEY,
       modelo: env.MODELO,
-      instrucoes: instrucoes({ categoria: pedido.categoria, perfil: pedido.perfil, quem: pedido.quem, hoje: hoje(agora), regulamento, configuracao }),
+      instrucoes: instrucoes({ categoria: pedido.categoria, perfil: pedido.perfil, quem: pedido.quem, resumo: pedido.resumo, hoje: hoje(agora), regulamento, configuracao }),
       conteudos: pedido.conteudos,
       ferramentas: FERRAMENTAS,
       buscar: deps.buscar,

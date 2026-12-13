@@ -108,6 +108,11 @@ class TreviaController extends Cubit<EstadoTrevia> {
     var mensagens = [...state.mensagens, MensagemTrevia(doTrevia: false, texto: limitada)];
     emit(EstadoTrevia(mensagens: mensagens, pensando: true));
 
+    final ferramentas = contexto.painel == null
+        ? null
+        : FerramentasTrevia(contexto.painel!, eu: contexto.eu, aoVivo: contexto.aoVivo, campeoes: contexto.campeoes);
+    final resumo = ferramentas?.resumo(timeDeQuemPergunta: contexto.quem?.time);
+
     CartaoProximoJogo? cartao;
     for (var rodada = 0; rodada <= _maxRodadas; rodada++) {
       _aparar();
@@ -116,6 +121,7 @@ class TreviaController extends Cubit<EstadoTrevia> {
         categoria: contexto.categoria,
         perfil: contexto.perfil,
         quem: contexto.quem,
+        resumo: resumo,
         conteudos: List.unmodifiable(_conteudos),
       );
       if (isClosed) return;
@@ -138,14 +144,8 @@ class TreviaController extends Cubit<EstadoTrevia> {
           emit(EstadoTrevia(mensagens: [...mensagens, MensagemTrevia(doTrevia: true, texto: mensagem, erro: true)]));
           return;
         case RespostaFerramentas(:final chamadas, :final conteudo):
-          if (rodada == _maxRodadas || contexto.painel == null) break;
+          if (rodada == _maxRodadas || ferramentas == null) break;
           emit(EstadoTrevia(mensagens: mensagens, pensando: true, fazendo: _rotulos[chamadas.first.nome]));
-          final ferramentas = FerramentasTrevia(
-            contexto.painel!,
-            eu: contexto.eu,
-            aoVivo: contexto.aoVivo,
-            campeoes: contexto.campeoes,
-          );
           final respostas = <Map<String, Object?>>[];
           for (final c in chamadas) {
             final res = ferramentas.executar(c.nome, c.args);
