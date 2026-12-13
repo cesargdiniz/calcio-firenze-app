@@ -5,7 +5,9 @@
 import { NOMES_FERRAMENTAS } from './ferramentas';
 
 export const LIMITES = {
-  bytesPedido: 64_000,
+  bytesPedido: 96_000,
+  /** Assinatura de raciocínio que o Gemini anexa às chamadas de ferramenta. */
+  caracteresAssinatura: 16_000,
   conteudos: 24,
   caracteresTexto: 1_000,
   bytesResultadoFerramenta: 12_000,
@@ -16,9 +18,9 @@ export const CATEGORIAS = ['Master', 'Super Master', 'Livre'] as const;
 export const PERFIS = ['torcedor', 'participante', 'organizacao'] as const;
 
 export type Parte =
-  | { text: string }
-  | { functionCall: { name: string; args?: Record<string, unknown> } }
-  | { functionResponse: { name: string; response: Record<string, unknown> } };
+  | { text: string; thoughtSignature?: string }
+  | { functionCall: { name: string; args?: Record<string, unknown>; id?: string }; thoughtSignature?: string }
+  | { functionResponse: { name: string; response: Record<string, unknown>; id?: string } };
 
 export interface Conteudo {
   role: 'user' | 'model';
@@ -69,27 +71,41 @@ function falha(motivo: string): never {
   throw new PedidoInvalido(motivo);
 }
 
+function assinatura(v: unknown): string | undefined {
+  if (v === undefined) return undefined;
+  if (typeof v !== 'string' || v.length > LIMITES.caracteresAssinatura || !/^[A-Za-z0-9+/=_-]*$/.test(v)) {
+    falha('assinatura inválida');
+  }
+  return v;
+}
+
 function parteValida(p: unknown, papel: 'user' | 'model'): Parte {
   if (typeof p !== 'object' || p === null) falha('parte inválida');
   const o = p as Record<string, unknown>;
-  const chaves = Object.keys(o);
+  // O Gemini devolve "thoughtSignature" junto das falas dele; ela precisa voltar
+  // igual na rodada seguinte. Só a vez da IA pode trazer, e só como texto base64.
+  const chaves = Object.keys(o).filter((k) => !(papel === 'model' && k === 'thoughtSignature'));
   if (chaves.length !== 1) falha('parte inválida');
+  const sig = papel === 'model' ? assinatura(o.thoughtSignature) : undefined;
+  const comSig = <T extends object>(x: T): T => (sig ? { ...x, thoughtSignature: sig } : x);
   if (typeof o.text === 'string') {
-    if (o.text.length > LIMITES.caracteresTexto) falha('texto longo demais');
-    return { text: o.text };
+    if (o.text.length > LIMITES.caracteresTexto * (papel === 'model' ? 4 : 1)) falha('texto longo demais');
+    return comSig({ text: o.text });
   }
   if (papel === 'model' && typeof o.functionCall === 'object' && o.functionCall !== null) {
     const fc = o.functionCall as Record<string, unknown>;
     if (typeof fc.name !== 'string' || !NOMES_FERRAMENTAS.has(fc.name)) falha('ferramenta desconhecida');
     const args = typeof fc.args === 'object' && fc.args !== null ? (fc.args as Record<string, unknown>) : {};
-    return { functionCall: { name: fc.name, args } };
+    const id = typeof fc.id === 'string' && fc.id.length <= 100 ? { id: fc.id } : {};
+    return comSig({ functionCall: { name: fc.name, args, ...id } });
   }
   if (papel === 'user' && typeof o.functionResponse === 'object' && o.functionResponse !== null) {
     const fr = o.functionResponse as Record<string, unknown>;
     if (typeof fr.name !== 'string' || !NOMES_FERRAMENTAS.has(fr.name)) falha('ferramenta desconhecida');
     if (typeof fr.response !== 'object' || fr.response === null) falha('resultado inválido');
     if (JSON.stringify(fr.response).length > LIMITES.bytesResultadoFerramenta) falha('resultado grande demais');
-    return { functionResponse: { name: fr.name, response: fr.response as Record<string, unknown> } };
+    const id = typeof fr.id === 'string' && fr.id.length <= 100 ? { id: fr.id } : {};
+    return { functionResponse: { name: fr.name, response: fr.response as Record<string, unknown>, ...id } };
   }
   return falha('parte inválida');
 }

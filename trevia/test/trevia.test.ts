@@ -122,6 +122,26 @@ describe('validação do pedido', () => {
     expect(() => validarPedido(JSON.stringify({ ...base, conteudos: [{ role: 'model', parts: [{ text: 'oi' }] }] }))).toThrow();
     expect(() => validarPedido(JSON.stringify({ ...base, categoria: 'Copa do Mundo', conteudos: [{ role: 'user', parts: [{ text: 'oi' }] }] }))).toThrow();
   });
+  it('aceita a assinatura do Gemini na vez da IA e devolve igual', () => {
+    const conversa = (parteModelo: Record<string, unknown>, parteUser: Record<string, unknown> = { functionResponse: { name: 'proximo_adversario', response: { adversario: 'Lecce' } } }) =>
+      JSON.stringify({
+        categoria: 'Master',
+        perfil: 'participante',
+        conteudos: [
+          { role: 'user', parts: [{ text: 'qual meu próximo adversário?' }] },
+          { role: 'model', parts: [parteModelo] },
+          { role: 'user', parts: [parteUser] },
+        ],
+      });
+    const ok = validarPedido(conversa({ functionCall: { name: 'proximo_adversario', args: { time: 'Foggia' } }, thoughtSignature: 'CsQBAb4+9vt/AbC_-=' }));
+    expect(ok.conteudos[1].parts[0]).toEqual({ functionCall: { name: 'proximo_adversario', args: { time: 'Foggia' } }, thoughtSignature: 'CsQBAb4+9vt/AbC_-=' });
+    expect(() => validarPedido(conversa({ functionCall: { name: 'proximo_adversario' }, thoughtSignature: 'não é base64 <script>' }))).toThrow();
+    expect(() => validarPedido(conversa({ functionCall: { name: 'proximo_adversario' }, thoughtSignature: 'A'.repeat(LIMITES.caracteresAssinatura + 1) }))).toThrow();
+    expect(() =>
+      validarPedido(conversa({ functionCall: { name: 'proximo_adversario' } }, { functionResponse: { name: 'proximo_adversario', response: {} }, thoughtSignature: 'abc' })),
+    ).toThrow();
+  });
+
   it('limita as rodadas de ferramenta por pergunta', () => {
     const rodada = [
       { role: 'model', parts: [{ functionCall: { name: 'artilharia', args: {} } }] },
