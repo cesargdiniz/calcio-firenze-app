@@ -26,7 +26,7 @@ jobs:
             flutter create . --platforms web --org br.com.calciofirenze --project-name calcio_firenze
           fi
       - run: flutter pub get
-      - run: flutter build web --release
+      - run: flutter build web --release --dart-define=RECAPTCHA_SITE_KEY=${{ vars.RECAPTCHA_SITE_KEY }}
       - name: Páginas de suporte e privacidade, ícones e nome do app
         run: |
           cp -r site/* build/web/
