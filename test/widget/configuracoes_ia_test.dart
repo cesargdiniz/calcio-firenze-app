@@ -48,6 +48,10 @@ void main() {
     await t.pumpAndSettle();
 
     await t.scrollUntilVisible(find.text('Adicionar documento'), 200, scrollable: _lista);
+    await t.ensureVisible(find.text('Adicionar documento'));
+    await t.pumpAndSettle();
+    await t.drag(_lista, const Offset(0, -120));
+    await t.pumpAndSettle();
     await t.tap(find.text('Adicionar documento'));
     await t.pumpAndSettle();
     await t.enterText(find.widgetWithText(TextField, 'Título'), 'Locais');
@@ -57,6 +61,10 @@ void main() {
     expect(find.text('Locais'), findsOneWidget);
 
     await t.scrollUntilVisible(find.text('Adicionar documento'), 200, scrollable: _lista);
+    await t.ensureVisible(find.text('Adicionar documento'));
+    await t.pumpAndSettle();
+    await t.drag(_lista, const Offset(0, -120));
+    await t.pumpAndSettle();
     await t.tap(find.text('Adicionar documento'));
     await t.pumpAndSettle();
     await t.enterText(find.widgetWithText(TextField, 'Título'), 'FAQ');
@@ -74,6 +82,10 @@ void main() {
     await t.pumpAndSettle();
 
     await t.scrollUntilVisible(find.text('Salvar configurações'), 200, scrollable: _lista);
+    await t.ensureVisible(find.text('Salvar configurações'));
+    await t.pumpAndSettle();
+    await t.drag(_lista, const Offset(0, -120));
+    await t.pumpAndSettle();
     await t.tap(find.text('Salvar configurações'));
     await t.pumpAndSettle();
 
