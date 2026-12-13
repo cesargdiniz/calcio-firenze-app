@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'data/firebase/app_check.dart';
 import 'data/firebase/firestore_calendario_repository.dart';
 import 'data/firebase/firestore_campeoes_repository.dart';
 import 'data/firebase/firestore_sumula_ao_vivo_repository.dart';
@@ -22,6 +23,7 @@ import 'firebase_options.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await ativarAppCheck();
 
   final auth = FirebaseAuthRepository(FirebaseAuth.instance);
 
