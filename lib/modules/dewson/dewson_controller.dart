@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../domain/entities/campeoes.dart';
+import '../../domain/entities/sumula_ao_vivo.dart';
 import '../../domain/repositories/dewson_repository.dart';
 import '../../domain/usecases/ferramentas_dewson.dart';
 import '../../domain/usecases/montar_painel.dart';
@@ -40,7 +42,16 @@ class ContextoDewson {
   final String perfil;
   final Painel? painel;
   final SituacaoPessoa? eu;
-  const ContextoDewson({required this.categoria, required this.perfil, this.painel, this.eu});
+  final List<SumulaAoVivo> aoVivo;
+  final List<TituloTemporada> campeoes;
+  const ContextoDewson({
+    required this.categoria,
+    required this.perfil,
+    this.painel,
+    this.eu,
+    this.aoVivo = const [],
+    this.campeoes = const [],
+  });
 }
 
 /// Conversa com o Dewson. Executa no app as ferramentas que a IA pede.
@@ -71,6 +82,10 @@ class DewsonController extends Cubit<EstadoDewson> {
     'situacao_do_jogador': 'conferindo os cartões…',
     'elenco': 'abrindo o elenco…',
     'destaques_do_time': 'buscando os destaques…',
+    'melhor_ataque_e_defesa': 'comparando ataques e defesas…',
+    'evolucao_na_tabela': 'revendo as rodadas…',
+    'confronto_direto': 'buscando o confronto…',
+    'campeoes_anteriores': 'abrindo a galeria de campeões…',
   };
 
   Future<void> perguntar(String texto, ContextoDewson contexto) async {
@@ -116,7 +131,12 @@ class DewsonController extends Cubit<EstadoDewson> {
         case RespostaFerramentas(:final chamadas, :final conteudo):
           if (rodada == _maxRodadas || contexto.painel == null) break;
           emit(EstadoDewson(mensagens: mensagens, pensando: true, fazendo: _rotulos[chamadas.first.nome]));
-          final ferramentas = FerramentasDewson(contexto.painel!, eu: contexto.eu);
+          final ferramentas = FerramentasDewson(
+            contexto.painel!,
+            eu: contexto.eu,
+            aoVivo: contexto.aoVivo,
+            campeoes: contexto.campeoes,
+          );
           final respostas = <Map<String, Object?>>[];
           for (final c in chamadas) {
             final res = ferramentas.executar(c.nome, c.args);

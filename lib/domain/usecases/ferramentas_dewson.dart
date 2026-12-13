@@ -1,5 +1,7 @@
 import 'package:calcio_regras/calcio_regras.dart' show Partida;
 
+import '../entities/campeoes.dart';
+import '../entities/sumula_ao_vivo.dart';
 import '../entities/temporada.dart';
 import 'montar_painel.dart';
 import 'montar_situacao.dart';
@@ -46,7 +48,13 @@ class FerramentasDewson {
   /// Situação de quem pergunta, se for um participante com vínculo.
   final SituacaoPessoa? eu;
 
-  const FerramentasDewson(this.painel, {this.eu});
+  /// Jogos com súmula ao vivo em andamento.
+  final List<SumulaAoVivo> aoVivo;
+
+  /// Campeões das temporadas anteriores da categoria.
+  final List<TituloTemporada> campeoes;
+
+  const FerramentasDewson(this.painel, {this.eu, this.aoVivo = const [], this.campeoes = const []});
 
   static const _dias = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
@@ -105,6 +113,10 @@ class FerramentasDewson {
     'situacao_do_jogador' => ResultadoFerramenta(_jogador(args['nome'])),
     'elenco' => ResultadoFerramenta(_elenco(args['time'])),
     'destaques_do_time' => ResultadoFerramenta(_destaques(args['time'])),
+    'melhor_ataque_e_defesa' => ResultadoFerramenta(_ataqueEDefesa()),
+    'evolucao_na_tabela' => ResultadoFerramenta(_evolucao(args['time'])),
+    'confronto_direto' => ResultadoFerramenta(_confronto(args['time_a'], args['time_b'])),
+    'campeoes_anteriores' => ResultadoFerramenta(_campeoes()),
     _ => const ResultadoFerramenta({'erro': 'Ferramenta desconhecida.'}),
   };
 
@@ -138,12 +150,88 @@ class FerramentasDewson {
       'ao_vivo' => const <Partida>[],
       _ => painel.proximosJogos.where(doTime).take(10),
     };
+    if (tipo == 'ao_vivo') {
+      return {
+        'tipo': 'ao_vivo',
+        'jogos': [
+          for (final s in aoVivo.where((s) => time == null || s.mandanteId == time.id || s.visitanteId == time.id))
+            {
+              'mandante': _nomeTime(s.mandanteId),
+              'visitante': _nomeTime(s.visitanteId),
+              'placar': '${s.golsMandante} x ${s.golsVisitante}',
+              'etapa': switch (s.etapa) {
+                EtapaAoVivo.primeiroTempo => '1º tempo',
+                EtapaAoVivo.intervalo => 'intervalo',
+                EtapaAoVivo.segundoTempo => '2º tempo',
+                _ => 'em andamento',
+              },
+            },
+        ],
+        if (aoVivo.isEmpty) 'aviso': 'Nenhum jogo ao vivo agora.',
+      };
+    }
+    return {'tipo': tipo ?? 'proximos', 'jogos': [for (final p in lista) _jogo(p)]};
+  }
+
+  Map<String, Object?> _ataqueEDefesa() => {
+    'melhor_ataque': [
+      for (final g in painel.melhorAtaque.take(5))
+        {'posicao': g.posicao, 'time': _nomeTime(g.timeId), 'gols_marcados': g.gols, 'jogos': g.jogos},
+    ],
+    'melhor_defesa': [
+      for (final g in painel.melhorDefesa.take(5))
+        {'posicao': g.posicao, 'time': _nomeTime(g.timeId), 'gols_sofridos': g.gols, 'jogos': g.jogos},
+    ],
+  };
+
+  Map<String, Object?> _evolucao(Object? nomeTime) {
+    final time = _time(nomeTime);
+    if (time == null) return _naoAchei('o time "${nomeTime ?? ''}"');
     return {
-      'tipo': tipo ?? 'proximos',
-      if (tipo == 'ao_vivo') 'aviso': 'Jogos ao vivo aparecem com o selo AO VIVO na aba Jogos do app.',
-      'jogos': [for (final p in lista) _jogo(p)],
+      'time': time.nome,
+      'turnos': [
+        for (final e in painel.evolucao.entries)
+          {
+            'turno': e.key,
+            'posicao_por_rodada': [
+              for (var i = 0; i < e.value.length; i++)
+                if (e.value[i][time.id] != null) {'rodada': i + 1, 'posicao': e.value[i][time.id]},
+            ],
+          },
+      ],
     };
   }
+
+  Map<String, Object?> _confronto(Object? a, Object? b) {
+    final ta = _time(a);
+    final tb = _time(b);
+    if (ta == null || tb == null) return _naoAchei('um dos times');
+    final jogos = painel.partidas
+        .where((p) => {p.mandanteId, p.visitanteId}.containsAll({ta.id, tb.id}))
+        .toList()
+      ..sort((x, y) => x.inicio.compareTo(y.inicio));
+    return {
+      'times': [ta.nome, tb.nome],
+      'temporada': painel.nomeTemporada,
+      'jogos': [for (final p in jogos) _jogo(p)],
+      if (jogos.isEmpty) 'aviso': 'Os dois times ainda não se enfrentaram nesta temporada.',
+    };
+  }
+
+  Map<String, Object?> _campeoes() => {
+    'categoria': painel.categoria.nome,
+    'titulos': [
+      for (final t in campeoes)
+        {
+          'ano': t.ano,
+          'campeao': t.campeao,
+          'premios': [
+            for (final p in t.premios) {'premio': p.premio, 'nome': p.nome, if (p.time != null) 'time': p.time},
+          ],
+        },
+    ],
+    if (campeoes.isEmpty) 'aviso': 'Sem campeões anteriores cadastrados para esta categoria.',
+  };
 
   ResultadoFerramenta _proximoAdversario(Object? nomeTime) {
     final time = _time(nomeTime) ?? (nomeTime == null && eu != null ? eu!.time : null);

@@ -8,6 +8,8 @@ import '../../shared/theme/app_colors.dart';
 import '../../shared/theme/app_spacing.dart';
 import '../../shared/theme/app_text_styles.dart';
 import '../../shared/widgets/escudo.dart';
+import '../../shared/widgets/jogos_ao_vivo.dart';
+import '../campeoes/campeoes_controller.dart';
 import '../categoria/categoria_controller.dart';
 import '../participante/participante_controller.dart';
 import '../torcedor/torcedor_controller.dart';
@@ -94,11 +96,14 @@ class _ConversaDewsonState extends State<ConversaDewson> {
   ContextoDewson _contexto() {
     final torcedor = context.read<TorcedorController>().state;
     final participante = context.read<ParticipanteController>().state;
+    final categoria = context.read<CategoriaController>().atual;
     return ContextoDewson(
-      categoria: context.read<CategoriaController>().atual?.nome ?? 'Master',
+      categoria: categoria?.nome ?? 'Master',
       perfil: widget.perfil,
       painel: torcedor is TorcedorPronto ? torcedor.painel : null,
       eu: participante is ParticipantePronto ? participante.pessoal : null,
+      aoVivo: JogosAoVivo.emAndamento(context),
+      campeoes: categoria == null ? const [] : context.read<CampeoesController>().state[categoria] ?? const [],
     );
   }
 

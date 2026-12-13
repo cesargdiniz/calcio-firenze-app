@@ -27,6 +27,12 @@ class JogosAoVivo extends StatefulWidget {
     return s == null || s.etapa == EtapaAoVivo.presenca ? null : s;
   }
 
+  /// Todos os jogos em andamento agora (sem criar dependência de rebuild).
+  static List<SumulaAoVivo> emAndamento(BuildContext context) => [
+    for (final s in context.getInheritedWidgetOfExactType<_Escopo>()?.porJogo.values ?? const <SumulaAoVivo>[])
+      if (s.etapa != EtapaAoVivo.presenca && s.etapa != EtapaAoVivo.fim) s,
+  ];
+
   @override
   State<JogosAoVivo> createState() => _JogosAoVivoState();
 }
