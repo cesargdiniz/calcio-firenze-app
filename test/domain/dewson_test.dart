@@ -10,8 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import '../widget/apoio.dart';
-
 /// Dewson de mentira: devolve as respostas na ordem e guarda o que recebeu.
 class DewsonFalso implements DewsonRepository {
   final List<RespostaDewson> respostas;
