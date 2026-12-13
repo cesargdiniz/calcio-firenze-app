@@ -24,3 +24,8 @@ key.properties
 # Capturas geradas pela galeria de telas
 test/galeria/telas/
 functions/node_modules/
+
+# Dewson (Cloudflare Worker): dependências e segredos locais
+dewson/node_modules/
+dewson/.wrangler/
+dewson/.dev.vars

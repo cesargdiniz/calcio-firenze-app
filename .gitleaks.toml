@@ -1,0 +1,21 @@
+# Detector de segredos (gitleaks), roda no CI em todo push e PR.
+# Usa as regras padrão e libera só o que é público por natureza.
+title = "Calcio Firenze"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Identificadores públicos que vão dentro do app e do site"
+paths = [
+  # Configuração do Firebase do app: chaves de API públicas, protegidas pelas
+  # regras do Firestore, pelo App Check e por restrição de plataforma.
+  '''lib/firebase_options\.dart''',
+  '''android/app/google-services\.json''',
+  '''ios/Runner/GoogleService-Info\.plist''',
+  # Chave do SITE do reCAPTCHA/Fraud Defense (pública; aparece no navegador).
+  '''lib/data/firebase/app_check\.dart''',
+  # Dependências travadas (hashes de integridade, não segredos).
+  '''(^|/)package-lock\.json''',
+  '''pubspec\.lock''',
+]

@@ -1,0 +1,20 @@
+{
+  "name": "calcio-dewson",
+  "private": true,
+  "type": "module",
+  "description": "Dewson, a IA do Calcio Firenze: Worker que conversa com o Gemini sem guardar nenhuma credencial do Google Cloud.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "jose": "^6.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0",
+    "wrangler": "^4.0.0"
+  }
+}

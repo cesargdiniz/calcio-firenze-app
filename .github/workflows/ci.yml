@@ -5,7 +5,43 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
+  segredos:
+    name: Segredos (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Barra qualquer senha, token ou chave privada no código (histórico
+      # inteiro). Chaves públicas por natureza estão em .gitleaks.toml.
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false
+          GITLEAKS_ENABLE_SUMMARY: true
+
+  dewson:
+    name: Dewson (Worker)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dewson
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: dewson/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
   regras:
     name: Regras (Dart)
     runs-on: ubuntu-latest

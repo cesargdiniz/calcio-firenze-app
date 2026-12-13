@@ -1,0 +1,98 @@
+/**
+ * Validação do pedido do app. Tudo que vem do cliente é desconfiável: limita
+ * tamanhos, papéis e tipos de parte, para conter custo e abuso.
+ */
+import { NOMES_FERRAMENTAS } from './ferramentas';
+
+export const LIMITES = {
+  bytesPedido: 64_000,
+  conteudos: 24,
+  caracteresTexto: 1_000,
+  bytesResultadoFerramenta: 12_000,
+  rodadasFerramenta: 4,
+};
+
+export const CATEGORIAS = ['Master', 'Super Master', 'Livre'] as const;
+export const PERFIS = ['torcedor', 'participante', 'organizacao'] as const;
+
+export type Parte =
+  | { text: string }
+  | { functionCall: { name: string; args?: Record<string, unknown> } }
+  | { functionResponse: { name: string; response: Record<string, unknown> } };
+
+export interface Conteudo {
+  role: 'user' | 'model';
+  parts: Parte[];
+}
+
+export interface Pedido {
+  categoria: (typeof CATEGORIAS)[number];
+  perfil: (typeof PERFIS)[number];
+  conteudos: Conteudo[];
+}
+
+export class PedidoInvalido extends Error {}
+
+function falha(motivo: string): never {
+  throw new PedidoInvalido(motivo);
+}
+
+function parteValida(p: unknown, papel: 'user' | 'model'): Parte {
+  if (typeof p !== 'object' || p === null) falha('parte inválida');
+  const o = p as Record<string, unknown>;
+  const chaves = Object.keys(o);
+  if (chaves.length !== 1) falha('parte inválida');
+  if (typeof o.text === 'string') {
+    if (o.text.length > LIMITES.caracteresTexto) falha('texto longo demais');
+    return { text: o.text };
+  }
+  if (papel === 'model' && typeof o.functionCall === 'object' && o.functionCall !== null) {
+    const fc = o.functionCall as Record<string, unknown>;
+    if (typeof fc.name !== 'string' || !NOMES_FERRAMENTAS.has(fc.name)) falha('ferramenta desconhecida');
+    const args = typeof fc.args === 'object' && fc.args !== null ? (fc.args as Record<string, unknown>) : {};
+    return { functionCall: { name: fc.name, args } };
+  }
+  if (papel === 'user' && typeof o.functionResponse === 'object' && o.functionResponse !== null) {
+    const fr = o.functionResponse as Record<string, unknown>;
+    if (typeof fr.name !== 'string' || !NOMES_FERRAMENTAS.has(fr.name)) falha('ferramenta desconhecida');
+    if (typeof fr.response !== 'object' || fr.response === null) falha('resultado inválido');
+    if (JSON.stringify(fr.response).length > LIMITES.bytesResultadoFerramenta) falha('resultado grande demais');
+    return { functionResponse: { name: fr.name, response: fr.response as Record<string, unknown> } };
+  }
+  return falha('parte inválida');
+}
+
+/** Rodadas de ferramenta desde a última pergunta escrita pela pessoa. */
+export function rodadasDesdeAPergunta(conteudos: Conteudo[]): number {
+  let n = 0;
+  for (let i = conteudos.length - 1; i >= 0; i--) {
+    const c = conteudos[i];
+    if (c.role === 'user' && c.parts.some((p) => 'text' in p)) break;
+    if (c.role === 'user' && c.parts.some((p) => 'functionResponse' in p)) n++;
+  }
+  return n;
+}
+
+export function validarPedido(bruto: string): Pedido {
+  if (bruto.length > LIMITES.bytesPedido) falha('pedido grande demais');
+  let json: unknown;
+  try {
+    json = JSON.parse(bruto);
+  } catch {
+    falha('JSON inválido');
+  }
+  const o = json as Record<string, unknown>;
+  if (!CATEGORIAS.includes(o.categoria as never)) falha('categoria inválida');
+  if (!PERFIS.includes(o.perfil as never)) falha('perfil inválido');
+  if (!Array.isArray(o.conteudos) || o.conteudos.length === 0) falha('sem conversa');
+  if (o.conteudos.length > LIMITES.conteudos) falha('conversa longa demais');
+  const conteudos: Conteudo[] = o.conteudos.map((c: unknown) => {
+    const cc = c as Record<string, unknown>;
+    if (cc.role !== 'user' && cc.role !== 'model') falha('papel inválido');
+    if (!Array.isArray(cc.parts) || cc.parts.length === 0 || cc.parts.length > 8) falha('partes inválidas');
+    return { role: cc.role, parts: cc.parts.map((p) => parteValida(p, cc.role as 'user' | 'model')) };
+  });
+  if (conteudos[conteudos.length - 1].role !== 'user') falha('a conversa deve terminar na vez da pessoa');
+  if (rodadasDesdeAPergunta(conteudos) > LIMITES.rodadasFerramenta) falha('ferramentas demais');
+  return { categoria: o.categoria as Pedido['categoria'], perfil: o.perfil as Pedido['perfil'], conteudos };
+}

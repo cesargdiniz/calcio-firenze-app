@@ -1,0 +1,28 @@
+# Dewson, a IA do Calcio Firenze.
+#
+# SEGURANÇA: este arquivo é público. Nada de chave, senha ou token aqui.
+# A única credencial do Worker é GEMINI_API_KEY, gravada como *secret* do
+# Cloudflare pelo workflow .github/workflows/dewson.yml a partir dos segredos
+# do GitHub. Ela vem de um projeto Google SEM conta de cobrança: se vazar, o
+# máximo que alguém usa é a cota gratuita.
+name = "calcio-dewson"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# Projeto Firebase cujo App Check é exigido (públicos: aparecem no próprio app).
+FIREBASE_PROJECT_NUMBER = "1010799319095"
+FIREBASE_PROJECT_ID = "calcio-firenze"
+# Modelo do Gemini (nível gratuito). Troque aqui se o Google renomear.
+MODELO = "gemini-flash-lite-latest"
+# Livro de regras publicado pela Organização (mesmo documento do app).
+DOC_REGRAS_MASTER = "1Oh_7AXFMTNhMYDg1q_4xQ9aHZyg_o9QuEQT9zocV0rE"
+# Sites que podem chamar o Worker pelo navegador.
+ORIGENS = "https://www.calciofirenze.com.br,https://calciofirenze.com.br,https://calcio-firenze.web.app,https://calcio-firenze.firebaseapp.com"
+
+# Limite de perguntas por aparelho/IP: 8 por minuto.
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "1801"
+simple = { limit = 8, period = 60 }
