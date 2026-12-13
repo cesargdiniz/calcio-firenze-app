@@ -27,7 +27,12 @@ export async function perguntarAoGemini(opcoes: {
           systemInstruction: { parts: [{ text: opcoes.instrucoes }] },
           contents: opcoes.conteudos,
           tools: [{ functionDeclarations: opcoes.ferramentas }],
-          generationConfig: { temperature: 0.3, maxOutputTokens: 700 },
+          generationConfig: {
+            temperature: 0.3,
+            // O raciocínio conta no limite de saída; "low" responde em 1 a 3 s.
+            maxOutputTokens: 2048,
+            thinkingConfig: { thinkingLevel: 'low' },
+          },
         }),
       },
     );
