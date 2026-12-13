@@ -37,6 +37,7 @@ class HttpTreviaRepository implements TreviaRepository {
     required String categoria,
     required String perfil,
     required List<Map<String, Object?>> conteudos,
+    QuemPergunta? quem,
   }) async {
     if (!disponivel) return const RespostaErro('A Trev.ia ainda não está disponível.');
     String? token;
@@ -55,7 +56,10 @@ class HttpTreviaRepository implements TreviaRepository {
           .post(
             Uri.parse('$endereco/v1/conversa'),
             headers: {'content-type': 'application/json', 'x-firebase-appcheck': token},
-            body: jsonEncode({'temporada': temporada, 'categoria': categoria, 'perfil': perfil, 'conteudos': conteudos}),
+            body: jsonEncode({'temporada': temporada, 'categoria': categoria, 'perfil': perfil,
+              if (quem != null && quem.toJson().isNotEmpty) 'quem': quem.toJson(),
+              'conteudos': conteudos,
+            }),
           )
           .timeout(const Duration(seconds: 40));
       final json = jsonDecode(utf8.decode(r.bodyBytes));

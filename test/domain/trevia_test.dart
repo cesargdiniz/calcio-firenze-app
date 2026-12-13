@@ -14,6 +14,7 @@ import 'package:http/testing.dart';
 class TreviaFalso implements TreviaRepository {
   final List<RespostaTrevia> respostas;
   final enviados = <List<Map<String, Object?>>>[];
+  QuemPergunta? ultimoQuem;
   TreviaFalso(this.respostas);
 
   @override
@@ -25,8 +26,10 @@ class TreviaFalso implements TreviaRepository {
     required String categoria,
     required String perfil,
     required List<Map<String, Object?>> conteudos,
+    QuemPergunta? quem,
   }) async {
     enviados.add([...conteudos]);
+    ultimoQuem = quem;
     return respostas.removeAt(0);
   }
 }
@@ -204,6 +207,30 @@ void main() {
       final r = await repo.enviar(temporada: 'master-2027', categoria: 'Master', perfil: 'torcedor', conteudos: const []);
       expect((r as RespostaErro).mensagem, contains('versão oficial'));
       expect(chamou, isFalse);
+    });
+  });
+
+  group('quem pergunta', () {
+    test('vai só o primeiro nome, o time e o papel', () {
+      const q = QuemPergunta(nome: '  Cesar Gomes Diniz ', time: 'Udinese', papel: 'Dirigente');
+      expect(q.toJson(), {'nome': 'Cesar', 'time': 'Udinese', 'papel': 'Dirigente'});
+      expect(const QuemPergunta(nome: ' ').toJson(), isEmpty);
+    });
+
+    test('o controller manda quem pergunta ao servidor', () async {
+      final falso = TreviaFalso([const RespostaTexto('Oi, Cesar!')]);
+      final c = TreviaController(falso);
+      await c.perguntar(
+        'Quem é meu próximo adversário?',
+        ContextoTrevia(
+          categoria: 'Master',
+          perfil: 'organizacao',
+          painel: painel,
+          quem: const QuemPergunta(nome: 'Cesar Diniz', time: 'Udinese'),
+        ),
+      );
+      expect(falso.ultimoQuem?.toJson(), {'nome': 'Cesar', 'time': 'Udinese'});
+      await c.close();
     });
   });
 }

@@ -28,6 +28,23 @@ final class RespostaFerramentas extends RespostaTrevia {
   const RespostaFerramentas(this.chamadas, this.conteudo);
 }
 
+/// Quem está perguntando: só o primeiro nome, o time e o papel. Nunca
+/// e-mail, telefone ou documento.
+final class QuemPergunta {
+  final String? nome;
+  final String? time;
+  final String? papel;
+  const QuemPergunta({this.nome, this.time, this.papel});
+
+  static String primeiroNome(String completo) => completo.trim().split(RegExp(r'\s+')).first;
+
+  Map<String, String> toJson() => {
+    if (nome != null && nome!.trim().isNotEmpty) 'nome': primeiroNome(nome!),
+    if (time != null && time!.trim().isNotEmpty) 'time': time!.trim(),
+    if (papel != null) 'papel': papel!,
+  };
+}
+
 final class RespostaErro extends RespostaTrevia {
   final String mensagem;
   const RespostaErro(this.mensagem);
@@ -43,6 +60,7 @@ abstract interface class TreviaRepository {
     required String categoria,
     required String perfil,
     required List<Map<String, Object?>> conteudos,
+    QuemPergunta? quem,
   });
 }
 
@@ -59,5 +77,6 @@ class TreviaDesligado implements TreviaRepository {
     required String categoria,
     required String perfil,
     required List<Map<String, Object?>> conteudos,
+    QuemPergunta? quem,
   }) async => const RespostaErro('A Trev.ia ainda não está disponível.');
 }

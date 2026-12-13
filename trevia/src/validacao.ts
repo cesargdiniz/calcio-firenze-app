@@ -25,7 +25,37 @@ export interface Conteudo {
   parts: Parte[];
 }
 
+/** Quem pergunta: primeiro nome, time e papel. Nada mais pessoal. */
+export interface QuemPergunta {
+  nome?: string;
+  time?: string;
+  papel?: 'Atleta' | 'Dirigente' | 'Técnico';
+}
+
+export const PAPEIS = ['Atleta', 'Dirigente', 'Técnico'] as const;
+
+/** Texto curto de uma linha, sem caracteres de controle nem marcadores. */
+function rotuloCurto(v: unknown, max: number): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const limpo = v.replace(/[\u0000-\u001f\u007f<>"`]/g, ' ').replace(/\s+/g, ' ').trim();
+  return limpo ? limpo.slice(0, max) : undefined;
+}
+
+export function quemValido(v: unknown): QuemPergunta | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const o = v as Record<string, unknown>;
+  const q: QuemPergunta = {};
+  const nome = rotuloCurto(o.nome, 30);
+  const time = rotuloCurto(o.time, 50);
+  if (nome) q.nome = nome;
+  if (time) q.time = time;
+  if (PAPEIS.includes(o.papel as never)) q.papel = o.papel as QuemPergunta['papel'];
+  return Object.keys(q).length ? q : null;
+}
+
 export interface Pedido {
+  /** Primeiro nome, time e papel de quem pergunta (opcional). */
+  quem: QuemPergunta | null;
   /** Documento da temporada no Firestore (ex.: master-2027). */
   temporada: string | null;
   categoria: (typeof CATEGORIAS)[number];
@@ -97,5 +127,5 @@ export function validarPedido(bruto: string): Pedido {
   if (conteudos[conteudos.length - 1].role !== 'user') falha('a conversa deve terminar na vez da pessoa');
   if (rodadasDesdeAPergunta(conteudos) > LIMITES.rodadasFerramenta) falha('ferramentas demais');
   const temporada = typeof o.temporada === 'string' && /^[a-z0-9-]{3,40}$/.test(o.temporada) ? o.temporada : null;
-  return { temporada, categoria: o.categoria as Pedido['categoria'], perfil: o.perfil as Pedido['perfil'], conteudos };
+  return { temporada, quem: quemValido(o.quem), categoria: o.categoria as Pedido['categoria'], perfil: o.perfil as Pedido['perfil'], conteudos };
 }
