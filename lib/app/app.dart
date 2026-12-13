@@ -30,6 +30,8 @@ import '../data/memoria/memoria_repositories.dart';
 import '../domain/repositories/campeoes_repository.dart';
 import '../modules/campeoes/campeoes_controller.dart';
 import 'router.dart';
+import '../domain/repositories/dewson_repository.dart';
+import '../modules/dewson/dewson_controller.dart';
 import '../shared/widgets/coluna_larga.dart';
 import '../shared/widgets/jogos_ao_vivo.dart';
 
@@ -57,6 +59,9 @@ class CalcioApp extends StatefulWidget {
 
   /// Súmula ao vivo e assinatura do árbitro. Sem ele (testes), em memória.
   final SumulaAoVivoRepository? aoVivo;
+
+  /// Dewson, a IA. Nulo: sem botão do Dewson.
+  final DewsonRepository? dewson;
   final String initialLocation;
 
   const CalcioApp({
@@ -76,6 +81,7 @@ class CalcioApp extends StatefulWidget {
     this.campeoes,
     this.calendario,
     this.aoVivo,
+    this.dewson,
     this.initialLocation = '/',
   });
 
@@ -143,6 +149,7 @@ class _CalcioAppState extends State<CalcioApp> {
           create: (_) =>
               CampeoesController(widget.campeoes ?? MemoriaCampeoesRepository())..iniciar(),
         ),
+        BlocProvider(create: (_) => DewsonController(widget.dewson ?? const DewsonDesligado())),
         BlocProvider(
           create: (_) =>
               TorcedorController(widget.temporada, widget.montarPainel, _categoria)..iniciar(),

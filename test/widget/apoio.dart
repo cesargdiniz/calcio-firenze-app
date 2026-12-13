@@ -14,6 +14,7 @@ import 'package:calcio_firenze/shared/pdf/saida_pdf.dart';
 import 'package:calcio_firenze/shared/seletor_imagem.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:calcio_firenze/domain/repositories/dewson_repository.dart';
 
 /// Monta o app com dados de exemplo e repositórios em memória, em tela de
 /// celular. A [categoria] simula a escolha já feita (nula: primeira
@@ -34,6 +35,7 @@ Future<MemoriaGestaoRepository> abrirApp(
   Map<String, String>? emailsDasContas,
   List<DadosTemporada> outrasTemporadas = const [],
   MemoriaSumulaAoVivoRepository? aoVivo,
+  DewsonRepository? dewson,
   Size tela = const Size(414, 896),
   double densidade = 3,
 }) async {
@@ -63,6 +65,7 @@ Future<MemoriaGestaoRepository> abrirApp(
       saidaImagem: saidaImagem ?? const SaidaImagemDoAparelho(),
       seletorImagem: seletorImagem ?? const SeletorImagemDoAparelho(),
       aoVivo: aoVivo,
+      dewson: dewson,
       initialLocation: inicio,
     ),
   );
