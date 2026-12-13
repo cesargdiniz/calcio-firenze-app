@@ -16,7 +16,7 @@ import { verificarAppCheck } from './appcheck';
 import { FERRAMENTAS } from './ferramentas';
 import { perguntarAoGemini } from './gemini';
 import { instrucoes } from './instrucoes';
-import { textoDasRegras } from './regras';
+import { textoDasRegras, textoDoDocumento } from './regras';
 import { PedidoInvalido, validarPedido } from './validacao';
 
 export interface Env {
@@ -25,6 +25,7 @@ export interface Env {
   FIREBASE_PROJECT_NUMBER: string;
   FIREBASE_PROJECT_ID: string;
   DOC_REGRAS_MASTER?: string;
+  DOC_BASE?: string;
   ORIGENS: string;
   LIMITE?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
@@ -120,11 +121,12 @@ export function criarTratador(deps: Dependencias) {
     const agora = deps.agora();
     const regulamento =
       pedido.categoria === 'Master' ? await textoDasRegras(env.DOC_REGRAS_MASTER, agora.getTime(), deps.buscar) : null;
+    const base = await textoDoDocumento(env.DOC_BASE, agora.getTime(), deps.buscar);
 
     const r = await perguntarAoGemini({
       chave: env.GEMINI_API_KEY,
       modelo: env.MODELO,
-      instrucoes: instrucoes({ categoria: pedido.categoria, perfil: pedido.perfil, hoje: hoje(agora), regulamento }),
+      instrucoes: instrucoes({ categoria: pedido.categoria, perfil: pedido.perfil, hoje: hoje(agora), regulamento, base }),
       conteudos: pedido.conteudos,
       ferramentas: FERRAMENTAS,
       buscar: deps.buscar,

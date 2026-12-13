@@ -50,6 +50,7 @@ function geminiDevolve(corpo: unknown, status = 200) {
   const buscar = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     chamadas.push({ url, corpo: init?.body as string | undefined, cabecalhos: init?.headers });
+    if (url.includes('doc-base')) return new Response('Como o Dewson deve responder: sempre lembre o prazo de 24 h para pagar cartões.');
     if (url.includes('docs.google.com')) return new Response('69 - O jogador que receber 3 cartões amarelos cumprirá 1 jogo de suspensão.');
     return new Response(JSON.stringify(corpo), { status });
   }) as typeof fetch;
@@ -137,6 +138,15 @@ describe('POST /v1/conversa', () => {
     expect(enviado.systemInstruction.parts[0].text).toContain('Dewson');
     expect(enviado.systemInstruction.parts[0].text).toContain('3 cartões amarelos');
     expect(enviado.tools[0].functionDeclarations.length).toBeGreaterThan(0);
+  });
+
+  it('com a Base do Dewson configurada, ela entra nas instruções', async () => {
+    const sem = await chamar({});
+    const textoSem = JSON.parse(sem.chamadas.find((c) => c.url.includes('generativelanguage'))!.corpo!).systemInstruction.parts[0].text;
+    expect(textoSem).not.toContain('BASE DO DEWSON');
+    const com = await chamar({ e: env({ DOC_BASE: 'doc-base' }) });
+    const textoCom = JSON.parse(com.chamadas.find((c) => c.url.includes('generativelanguage'))!.corpo!).systemInstruction.parts[0].text;
+    expect(textoCom).toContain('prazo de 24 h');
   });
 
   it('a chave vai só no cabeçalho para o Google, nunca na resposta nem na URL', async () => {
