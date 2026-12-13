@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/repositories/trevia_repository.dart';
 import '../../domain/usecases/ferramentas_trevia.dart';
 import '../../shared/layout/tela_larga.dart';
 import '../../shared/theme/app_colors.dart';
@@ -103,6 +104,13 @@ class _ConversaTreviaState extends State<ConversaTrevia> {
       painel: torcedor is TorcedorPronto ? torcedor.painel : null,
       eu: participante is ParticipantePronto ? participante.pessoal : null,
       aoVivo: JogosAoVivo.emAndamento(context),
+      quem: switch (participante) {
+        ParticipantePronto(:final usuario, :final pessoal, :final papel) =>
+          QuemPergunta(nome: usuario.nome, time: pessoal.time.nome, papel: papel.rotulo),
+        ParticipanteAguardando(:final usuario) => QuemPergunta(nome: usuario.nome),
+        ParticipanteSemVinculo(:final sessao) || ParticipanteRecusado(:final sessao) => QuemPergunta(nome: sessao.nome),
+        _ => null,
+      },
       campeoes: categoria == null ? const [] : context.read<CampeoesController>().state[categoria] ?? const [],
     );
   }

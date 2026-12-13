@@ -46,7 +46,11 @@ class ContextoTrevia {
   final SituacaoPessoa? eu;
   final List<SumulaAoVivo> aoVivo;
   final List<TituloTemporada> campeoes;
+
+  /// Primeiro nome, time e papel de quem pergunta (quando houver).
+  final QuemPergunta? quem;
   const ContextoTrevia({
+    this.quem,
     this.temporada = 'master-2027',
     required this.categoria,
     required this.perfil,
@@ -111,6 +115,7 @@ class TreviaController extends Cubit<EstadoTrevia> {
         temporada: contexto.temporada,
         categoria: contexto.categoria,
         perfil: contexto.perfil,
+        quem: contexto.quem,
         conteudos: List.unmodifiable(_conteudos),
       );
       if (isClosed) return;
