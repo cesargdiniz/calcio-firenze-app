@@ -79,6 +79,17 @@ void main() {
       expect(j.keys, containsAll(['gols', 'amarelos_na_temporada', 'suspenso']));
     });
 
+    test('ataque e defesa, evolução, confronto e campeões', () {
+      expect((ferramentas.executar('melhor_ataque_e_defesa', {}).dados['melhor_ataque']! as List), isNotEmpty);
+      final evolucao = ferramentas.executar('evolucao_na_tabela', {'time': timeComJogo}).dados;
+      expect(evolucao['time'], timeComJogo);
+      final outro = painel.time(primeiroJogo.visitanteId).nome;
+      final confronto = ferramentas.executar('confronto_direto', {'time_a': timeComJogo, 'time_b': outro}).dados;
+      expect((confronto['jogos']! as List), isNotEmpty);
+      expect(ferramentas.executar('campeoes_anteriores', {}).dados['aviso'], isNotNull);
+      expect(ferramentas.executar('jogos', {'tipo': 'ao_vivo'}).dados['aviso'], 'Nenhum jogo ao vivo agora.');
+    });
+
     test('jogador sem nome e sem vínculo pede o nome', () {
       expect(ferramentas.executar('situacao_do_jogador', {}).dados['erro'], contains('nome'));
     });
