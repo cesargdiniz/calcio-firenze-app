@@ -39,6 +39,7 @@ import '../modules/torcedor/screens/suspensos_screen.dart';
 import '../modules/torcedor/torcedor_shell.dart';
 import '../modules/torcedor/widgets/times_da_categoria.dart';
 import '../shared/layout/lista_e_detalhe.dart';
+import '../modules/organizacao/screens/configuracoes_ia_screen.dart';
 
 GoRoute _jogos(String base) => GoRoute(
   path: base,
@@ -217,6 +218,7 @@ GoRouter criarRouter({String initialLocation = '/'}) => GoRouter(
                 GoRoute(path: 'permissoes', builder: (_, _) => const PermissoesScreen()),
                 GoRoute(path: 'elencos', builder: (_, _) => const ImportarElencosScreen()),
                 GoRoute(path: 'parametros', builder: (_, _) => const ParametrosScreen()),
+                GoRoute(path: 'ia', builder: (_, _) => const ConfiguracoesIaScreen()),
                 GoRoute(
                   path: 'campeoes',
                   builder: (_, _) => const CampeoesGestaoScreen(),

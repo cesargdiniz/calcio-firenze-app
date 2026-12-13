@@ -25,7 +25,7 @@ key.properties
 test/galeria/telas/
 functions/node_modules/
 
-# Dewson (Cloudflare Worker): dependências e segredos locais
-dewson/node_modules/
-dewson/.wrangler/
-dewson/.dev.vars
+# Trevia (Cloudflare Worker): dependências e segredos locais
+trevia/node_modules/
+trevia/.wrangler/
+trevia/.dev.vars

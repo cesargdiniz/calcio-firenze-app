@@ -13,7 +13,7 @@ import '../categoria/seletor_categoria.dart';
 import 'participante_controller.dart';
 import 'screens/aguardando_screen.dart';
 import 'screens/vincular_screen.dart';
-import '../dewson/botao_dewson.dart';
+import '../trevia/botao_trevia.dart';
 
 /// Porta de entrada do Participante: mostra login, vínculo, espera ou as
 /// abas (componente "Nav/Participante"), conforme a situação da conta.
@@ -44,7 +44,7 @@ class ParticipanteShell extends StatelessWidget {
             perfil: 'Participante',
             onSair: context.read<ParticipanteController>().sair,
           ),
-          conteudo: ComDewson(perfil: 'participante', child: navegacao),
+          conteudo: ComTrevia(perfil: 'participante', child: navegacao),
         ),
         ParticipanteCarregando() => const Scaffold(
           body: Center(child: CircularProgressIndicator(color: AppColors.verde)),
@@ -90,7 +90,7 @@ class ParticipanteShell extends StatelessWidget {
             child: Column(
               children: [
                 const BarraCategoriaDoApp(),
-                Expanded(child: ComDewson(perfil: 'participante', child: navegacao)),
+                Expanded(child: ComTrevia(perfil: 'participante', child: navegacao)),
               ],
             ),
           ),

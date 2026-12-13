@@ -2,7 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/usecases/ferramentas_dewson.dart';
+import '../../domain/usecases/ferramentas_trevia.dart';
 import '../../shared/layout/tela_larga.dart';
 import '../../shared/theme/app_colors.dart';
 import '../../shared/theme/app_spacing.dart';
@@ -13,13 +13,12 @@ import '../campeoes/campeoes_controller.dart';
 import '../categoria/categoria_controller.dart';
 import '../participante/participante_controller.dart';
 import '../torcedor/torcedor_controller.dart';
-import 'dewson_controller.dart';
+import 'trevia_controller.dart';
 
-const apresentacaoDewson =
-    'Eu sou o Dewson, a IA do Calcio Firenze, criada em homenagem ao árbitro paraense '
-    'Dewson Fernando Freitas da Silva. Conheço tudo do Calcio Firenze e posso te ajudar com '
-    'qualquer dúvida sobre o campeonato. Trago informações do seu próximo adversário, destaques '
-    'do time, classificação, cartões e muito mais!';
+const apresentacaoTrevia =
+    'Eu sou a Trev.ia, a inteligência artificial do Calcio Firenze. Conheço tudo do Calcio Firenze '
+    'e posso te ajudar com qualquer dúvida sobre o campeonato. Trago informações do seu próximo '
+    'adversário, destaques do time, classificação, cartões e muito mais!';
 
 const _sugestoes = [
   'Quem é meu próximo adversário?',
@@ -28,13 +27,13 @@ const _sugestoes = [
   'Quantos amarelos suspendem?',
 ];
 
-/// Abre o Dewson: tela cheia no celular, painel à direita no computador.
-Future<void> abrirDewson(BuildContext context, String perfil) {
+/// Abre a Trev.ia: tela cheia no celular, painel à direita no computador.
+Future<void> abrirTrevia(BuildContext context, String perfil) {
   if (TelaLarga.menuLateral(context)) {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Fechar o Dewson',
+      barrierLabel: 'Fechar a Trev.ia',
       barrierColor: const Color(0x22000000),
       transitionDuration: const Duration(milliseconds: 180),
       pageBuilder: (_, _, _) => Align(
@@ -42,7 +41,7 @@ Future<void> abrirDewson(BuildContext context, String perfil) {
         child: Material(
           color: AppColors.cartao,
           elevation: 8,
-          child: SizedBox(width: 400, height: double.infinity, child: ConversaDewson(perfil: perfil, emPainel: true)),
+          child: SizedBox(width: 400, height: double.infinity, child: ConversaTrevia(perfil: perfil, emPainel: true)),
         ),
       ),
       transitionBuilder: (_, anim, _, filho) => SlideTransition(
@@ -52,14 +51,14 @@ Future<void> abrirDewson(BuildContext context, String perfil) {
     );
   }
   return Navigator.of(context, rootNavigator: true).push(
-    MaterialPageRoute<void>(builder: (_) => Scaffold(body: SafeArea(child: ConversaDewson(perfil: perfil)))),
+    MaterialPageRoute<void>(builder: (_) => Scaffold(body: SafeArea(child: ConversaTrevia(perfil: perfil)))),
   );
 }
 
-/// Símbolo do Dewson: apito num círculo verde.
-class SimboloDewson extends StatelessWidget {
+/// Símbolo da Trev.ia: apito num círculo verde.
+class SimboloTrevia extends StatelessWidget {
   final double tamanho;
-  const SimboloDewson({super.key, this.tamanho = 40});
+  const SimboloTrevia({super.key, this.tamanho = 40});
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -73,16 +72,16 @@ class SimboloDewson extends StatelessWidget {
 }
 
 /// A conversa (mesmo conteúdo na tela cheia e no painel).
-class ConversaDewson extends StatefulWidget {
+class ConversaTrevia extends StatefulWidget {
   final String perfil;
   final bool emPainel;
-  const ConversaDewson({super.key, required this.perfil, this.emPainel = false});
+  const ConversaTrevia({super.key, required this.perfil, this.emPainel = false});
 
   @override
-  State<ConversaDewson> createState() => _ConversaDewsonState();
+  State<ConversaTrevia> createState() => _ConversaTreviaState();
 }
 
-class _ConversaDewsonState extends State<ConversaDewson> {
+class _ConversaTreviaState extends State<ConversaTrevia> {
   final _campo = TextEditingController();
   final _rolagem = ScrollController();
 
@@ -93,11 +92,12 @@ class _ConversaDewsonState extends State<ConversaDewson> {
     super.dispose();
   }
 
-  ContextoDewson _contexto() {
+  ContextoTrevia _contexto() {
     final torcedor = context.read<TorcedorController>().state;
     final participante = context.read<ParticipanteController>().state;
     final categoria = context.read<CategoriaController>().atual;
-    return ContextoDewson(
+    return ContextoTrevia(
+      temporada: categoria?.temporadaId ?? 'master-2027',
       categoria: categoria?.nome ?? 'Master',
       perfil: widget.perfil,
       painel: torcedor is TorcedorPronto ? torcedor.painel : null,
@@ -111,7 +111,7 @@ class _ConversaDewsonState extends State<ConversaDewson> {
     final t = (texto ?? _campo.text).trim();
     if (t.isEmpty) return;
     _campo.clear();
-    context.read<DewsonController>().perguntar(t, _contexto());
+    context.read<TreviaController>().perguntar(t, _contexto());
   }
 
   void _rolarParaOFim() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -129,13 +129,13 @@ class _ConversaDewsonState extends State<ConversaDewson> {
         children: [
           _Cabecalho(categoria: categoria, emPainel: widget.emPainel),
           Expanded(
-            child: BlocConsumer<DewsonController, EstadoDewson>(
+            child: BlocConsumer<TreviaController, EstadoTrevia>(
               listener: (_, _) => _rolarParaOFim(),
               builder: (context, estado) => ListView(
                 controller: _rolagem,
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
-                  const _Fala(doDewson: true, texto: apresentacaoDewson),
+                  const _Fala(doTrevia: true, texto: apresentacaoTrevia),
                   if (estado.mensagens.isEmpty) ...[
                     const SizedBox(height: AppSpacing.lg),
                     const Text('Experimente perguntar', style: AppTextStyles.rotulo),
@@ -151,7 +151,7 @@ class _ConversaDewsonState extends State<ConversaDewson> {
                   for (final m in estado.mensagens) ...[
                     const SizedBox(height: AppSpacing.md),
                     _Fala(
-                      doDewson: m.doDewson,
+                      doTrevia: m.doTrevia,
                       texto: m.texto,
                       erro: m.erro,
                       cartao: m.cartao,
@@ -194,20 +194,20 @@ class _Cabecalho extends StatelessWidget {
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         if (emPainel) const SizedBox(width: AppSpacing.sm),
-        const SimboloDewson(),
+        const SimboloTrevia(),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(header: true, child: Text('Dewson', style: AppTextStyles.nome.copyWith(fontSize: 18))),
+              Semantics(header: true, child: Text('Trev.ia', style: AppTextStyles.nome.copyWith(fontSize: 18))),
               Text('IA do Calcio Firenze · $categoria', style: AppTextStyles.corpo.copyWith(fontSize: 12)),
             ],
           ),
         ),
         if (emPainel)
           IconButton(
-            tooltip: 'Fechar o Dewson',
+            tooltip: 'Fechar a Trev.ia',
             icon: const Icon(Icons.close_rounded),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
@@ -217,16 +217,16 @@ class _Cabecalho extends StatelessWidget {
 }
 
 class _Fala extends StatelessWidget {
-  final bool doDewson;
+  final bool doTrevia;
   final String texto;
   final bool erro;
   final CartaoProximoJogo? cartao;
   final List<String> artigos;
-  const _Fala({required this.doDewson, required this.texto, this.erro = false, this.cartao, this.artigos = const []});
+  const _Fala({required this.doTrevia, required this.texto, this.erro = false, this.cartao, this.artigos = const []});
 
   @override
   Widget build(BuildContext context) {
-    if (!doDewson) {
+    if (!doTrevia) {
       return Align(
         alignment: Alignment.centerRight,
         child: ConstrainedBox(
@@ -250,7 +250,7 @@ class _Fala extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SimboloDewson(tamanho: 28),
+        const SimboloTrevia(tamanho: 28),
         const SizedBox(width: AppSpacing.sm),
         Flexible(
           child: ConstrainedBox(
@@ -400,7 +400,7 @@ class _AvisoPrivacidade extends StatelessWidget {
         SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
-            'O Dewson responde com os dados oficiais do campeonato e pode errar. Não envie dados pessoais: '
+            'A Trev.ia responde com os dados oficiais do campeonato e pode errar. Não envie dados pessoais: '
             'as conversas podem ser usadas pelo Google para melhorar a IA.',
             style: TextStyle(fontFamily: 'OpenSans', fontSize: 12, height: 1.45, color: Color(0xFF4A4B45)),
           ),
@@ -417,7 +417,7 @@ class _Pensando extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
-    label: 'Dewson está ${fazendo ?? 'pensando'}',
+    label: 'Trev.ia está ${fazendo ?? 'pensando'}',
     child: Row(
       children: [
         const SizedBox(width: 36),
@@ -458,7 +458,7 @@ class _Entrada extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pensando = context.select<DewsonController, bool>((c) => c.state.pensando);
+    final pensando = context.select<TreviaController, bool>((c) => c.state.pensando);
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
       decoration: const BoxDecoration(

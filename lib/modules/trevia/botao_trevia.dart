@@ -2,48 +2,48 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/theme/app_colors.dart';
-import 'dewson_controller.dart';
-import 'dewson_screen.dart';
+import 'trevia_controller.dart';
+import 'trevia_screen.dart';
 
-/// Põe o botão "Pergunte ao Dewson" no canto de baixo do conteúdo de uma
+/// Põe o botão "Pergunte à Trev.ia" no canto de baixo do conteúdo de uma
 /// área do app (acima da barra de abas no celular). Some se o app foi
-/// publicado sem o Dewson.
-class ComDewson extends StatelessWidget {
+/// publicado sem a Trev.ia.
+class ComTrevia extends StatelessWidget {
   final String perfil;
   final Widget child;
-  const ComDewson({super.key, required this.perfil, required this.child});
+  const ComTrevia({super.key, required this.perfil, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    final controller = context.read<DewsonController?>();
+    final controller = context.read<TreviaController?>();
     if (controller == null || !controller.disponivel) return child;
     return Stack(
       children: [
         Positioned.fill(child: child),
-        Positioned(right: 16, bottom: 16, child: BotaoDewson(perfil: perfil)),
+        Positioned(right: 16, bottom: 16, child: BotaoTrevia(perfil: perfil)),
       ],
     );
   }
 }
 
-class BotaoDewson extends StatelessWidget {
+class BotaoTrevia extends StatelessWidget {
   final String perfil;
-  const BotaoDewson({super.key, required this.perfil});
+  const BotaoTrevia({super.key, required this.perfil});
 
   @override
   Widget build(BuildContext context) => FloatingActionButton.extended(
-    heroTag: 'dewson-$perfil',
-    onPressed: () => abrirDewson(context, perfil),
+    heroTag: 'trevia-$perfil',
+    onPressed: () => abrirTrevia(context, perfil),
     backgroundColor: AppColors.verde,
     foregroundColor: Colors.white,
-    icon: const SimboloDewsonInvertido(),
-    label: const Text('Pergunte ao Dewson', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 15)),
+    icon: const SimboloTreviaInvertido(),
+    label: const Text('Pergunte à Trev.ia', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 15)),
   );
 }
 
 /// Apito verde num círculo branco (dentro do botão verde).
-class SimboloDewsonInvertido extends StatelessWidget {
-  const SimboloDewsonInvertido({super.key});
+class SimboloTreviaInvertido extends StatelessWidget {
+  const SimboloTreviaInvertido({super.key});
 
   @override
   Widget build(BuildContext context) => Container(

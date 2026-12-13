@@ -102,6 +102,22 @@ service cloud.firestore {
       match /campeoes/{id}  { allow read: if true; allow write: if organizacaoDe(t); }
       match /ajustes/{id}   { allow read: if true; allow write: if organizacaoDe(t); }
 
+      // Configurações da Trev.ia (instruções e documentos que a IA lê).
+      // Todos leem (é o que a IA conta a qualquer um; nada de dado pessoal);
+      // só a Organização da categoria grava, com limites de tamanho.
+      match /ia/{id} {
+        allow read: if true;
+        allow delete: if organizacaoDe(t);
+        allow create, update: if organizacaoDe(t)
+          && id == 'config'
+          && request.resource.data.keys().hasOnly(['instrucoes', 'documentos', 'atualizadoEm'])
+          && request.resource.data.instrucoes is string
+          && request.resource.data.instrucoes.size() <= 4000
+          && request.resource.data.documentos is list
+          && request.resource.data.documentos.size() <= 8
+          && request.resource.data.atualizadoEm == request.time;
+      }
+
       // Elencos: nome e número são públicos (aparecem na súmula e na lista de
       // suspensos); só a Organização da categoria grava.
       // O dirigente muda o nome e o número da camisa (1 a 99) de quem é do time dele.

@@ -1,6 +1,6 @@
-name: Dewson (publicar)
+name: Trev.ia (publicar)
 
-# Publica o Worker do Dewson no Cloudflare quando o código dele muda no main.
+# Publica o Worker da Trev.ia no Cloudflare quando o código dele muda no main.
 #
 # Segredos usados (GitHub › Settings › Secrets and variables › Actions):
 #   CLOUDFLARE_API_TOKEN   token com o modelo "Edit Cloudflare Workers"
@@ -13,15 +13,15 @@ on:
   push:
     branches: [main]
     paths:
-      - 'dewson/**'
-      - '.github/workflows/dewson.yml'
+      - 'trevia/**'
+      - '.github/workflows/trevia.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: dewson-publicar
+  group: trevia-publicar
   cancel-in-progress: false
 
 jobs:
@@ -30,14 +30,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: dewson
+        working-directory: trevia
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: dewson/package-lock.json
+          cache-dependency-path: trevia/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -73,4 +73,4 @@ jobs:
         run: printf '%s' "$GEMINI_API_KEY" | npx wrangler secret put GEMINI_API_KEY
 
       - name: Endereço publicado
-        run: echo "Dewson no ar em https://calcio-dewson.<subdominio>.workers.dev (veja no painel do Cloudflare)."
+        run: echo "Trev.ia no ar em https://calcio-trevia.<subdominio>.workers.dev (veja no painel do Cloudflare)."

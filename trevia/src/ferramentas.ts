@@ -1,5 +1,5 @@
 /**
- * Ferramentas que o Dewson pode pedir. Todas só LEEM dados públicos do
+ * Ferramentas que a Trev.ia pode pedir. Todas só LEEM dados públicos do
  * campeonato e são executadas pelo próprio app (que já tem os dados e os
  * cálculos das telas). O Worker não acessa o Firestore nem guarda credencial
  * do Google Cloud. Nenhuma ferramenta grava nada.

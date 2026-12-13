@@ -1,12 +1,12 @@
 import 'package:calcio_firenze/data/exemplo/temporada_exemplo.dart';
-import 'package:calcio_firenze/domain/repositories/dewson_repository.dart';
+import 'package:calcio_firenze/domain/repositories/trevia_repository.dart';
 import 'package:calcio_firenze/domain/usecases/montar_painel.dart';
-import 'package:calcio_firenze/modules/dewson/dewson_screen.dart';
+import 'package:calcio_firenze/modules/trevia/trevia_screen.dart';
 import 'package:calcio_firenze/shared/layout/tela_larga.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/dewson_test.dart' show DewsonFalso, pedir;
+import '../domain/trevia_test.dart' show TreviaFalso, pedir;
 import 'apoio.dart';
 
 void main() {
@@ -14,31 +14,31 @@ void main() {
   final jogo = painel.proximosJogos.first;
   final time = painel.time(jogo.mandanteId).nome;
 
-  Future<void> abrirTorcedor(WidgetTester tester, {DewsonRepository? dewson}) async {
-    await abrirApp(tester, dewson: dewson);
+  Future<void> abrirTorcedor(WidgetTester tester, {TreviaRepository? trevia}) async {
+    await abrirApp(tester, trevia: trevia);
     await tester.tap(find.text('Torcedor'));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Sem Dewson configurado, não há botão', (tester) async {
+  testWidgets('Sem Trev.ia configurada, não há botão', (tester) async {
     await abrirTorcedor(tester);
-    expect(find.text('Pergunte ao Dewson'), findsNothing);
+    expect(find.text('Pergunte à Trev.ia'), findsNothing);
   });
 
   testWidgets('Torcedor pergunta o próximo adversário e vê cartão e artigo', (tester) async {
-    final repo = DewsonFalso([
+    final repo = TreviaFalso([
       pedir('proximo_adversario', {'time': time}),
       const RespostaTexto('Próximo jogo confirmado. Lembre: 3 amarelos suspendem (art. 69).'),
     ]);
-    await abrirTorcedor(tester, dewson: repo);
+    await abrirTorcedor(tester, trevia: repo);
 
-    await tester.tap(find.text('Pergunte ao Dewson'));
+    await tester.tap(find.text('Pergunte à Trev.ia'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Eu sou o Dewson'), findsOneWidget);
+    expect(find.textContaining('Eu sou a Trev.ia'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.textContaining('Não envie dados pessoais'),
       200,
-      scrollable: find.descendant(of: find.byType(ConversaDewson), matching: find.byType(Scrollable)).first,
+      scrollable: find.descendant(of: find.byType(ConversaTrevia), matching: find.byType(Scrollable)).first,
     );
     expect(find.textContaining('Não envie dados pessoais'), findsOneWidget);
 
@@ -53,10 +53,10 @@ void main() {
     expect(repo.enviados, hasLength(2));
   });
 
-  testWidgets('Erro do Dewson aparece na conversa, sem travar', (tester) async {
-    final repo = DewsonFalso([const RespostaErro('Muitas perguntas seguidas. Espere um minutinho e tente de novo.')]);
-    await abrirTorcedor(tester, dewson: repo);
-    await tester.tap(find.text('Pergunte ao Dewson'));
+  testWidgets('Erro da Trev.ia aparece na conversa, sem travar', (tester) async {
+    final repo = TreviaFalso([const RespostaErro('Muitas perguntas seguidas. Espere um minutinho e tente de novo.')]);
+    await abrirTorcedor(tester, trevia: repo);
+    await tester.tap(find.text('Pergunte à Trev.ia'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Quem lidera?');
     await tester.tap(find.byTooltip('Enviar'));
@@ -67,15 +67,15 @@ void main() {
   testWidgets('No computador abre como painel à direita', (tester) async {
     TelaLarga.forcar = true;
     addTearDown(() => TelaLarga.forcar = null);
-    final repo = DewsonFalso([const RespostaTexto('A tabela está assim.')]);
-    await abrirApp(tester, dewson: repo, tela: const Size(1440, 900), densidade: 1);
+    final repo = TreviaFalso([const RespostaTexto('A tabela está assim.')]);
+    await abrirApp(tester, trevia: repo, tela: const Size(1440, 900), densidade: 1);
     await tester.tap(find.text('Torcedor'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pergunte ao Dewson'));
+    await tester.tap(find.text('Pergunte à Trev.ia'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Fechar o Dewson'), findsOneWidget);
-    await tester.tap(find.byTooltip('Fechar o Dewson'));
+    expect(find.byTooltip('Fechar a Trev.ia'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fechar a Trev.ia'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Fechar o Dewson'), findsNothing);
+    expect(find.byTooltip('Fechar a Trev.ia'), findsNothing);
   });
 }

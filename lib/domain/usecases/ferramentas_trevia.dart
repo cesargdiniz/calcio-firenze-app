@@ -6,7 +6,7 @@ import '../entities/temporada.dart';
 import 'montar_painel.dart';
 import 'montar_situacao.dart';
 
-/// Resumo do próximo jogo para o cartão que aparece na resposta do Dewson.
+/// Resumo do próximo jogo para o cartão que aparece na resposta da Trev.ia.
 class CartaoProximoJogo {
   final Time mandante;
   final Time visitante;
@@ -40,9 +40,9 @@ class ResultadoFerramenta {
   const ResultadoFerramenta(this.dados, {this.cartao});
 }
 
-/// Executa no app as ferramentas que o Dewson pede, com os mesmos cálculos
+/// Executa no app as ferramentas que a Trev.ia pede, com os mesmos cálculos
 /// das telas. Só leitura; nunca devolve telefone, e-mail ou valores.
-class FerramentasDewson {
+class FerramentasTrevia {
   final Painel painel;
 
   /// Situação de quem pergunta, se for um participante com vínculo.
@@ -54,7 +54,7 @@ class FerramentasDewson {
   /// Campeões das temporadas anteriores da categoria.
   final List<TituloTemporada> campeoes;
 
-  const FerramentasDewson(this.painel, {this.eu, this.aoVivo = const [], this.campeoes = const []});
+  const FerramentasTrevia(this.painel, {this.eu, this.aoVivo = const [], this.campeoes = const []});
 
   static const _dias = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 

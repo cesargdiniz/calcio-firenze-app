@@ -1,26 +1,27 @@
 import 'dart:convert';
 
-import 'package:calcio_firenze/data/dewson/http_dewson_repository.dart';
+import 'package:calcio_firenze/data/trevia/http_trevia_repository.dart';
 import 'package:calcio_firenze/data/exemplo/temporada_exemplo.dart';
-import 'package:calcio_firenze/domain/repositories/dewson_repository.dart';
-import 'package:calcio_firenze/domain/usecases/ferramentas_dewson.dart';
+import 'package:calcio_firenze/domain/repositories/trevia_repository.dart';
+import 'package:calcio_firenze/domain/usecases/ferramentas_trevia.dart';
 import 'package:calcio_firenze/domain/usecases/montar_painel.dart';
-import 'package:calcio_firenze/modules/dewson/dewson_controller.dart';
+import 'package:calcio_firenze/modules/trevia/trevia_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-/// Dewson de mentira: devolve as respostas na ordem e guarda o que recebeu.
-class DewsonFalso implements DewsonRepository {
-  final List<RespostaDewson> respostas;
+/// Trev.ia de mentira: devolve as respostas na ordem e guarda o que recebeu.
+class TreviaFalso implements TreviaRepository {
+  final List<RespostaTrevia> respostas;
   final enviados = <List<Map<String, Object?>>>[];
-  DewsonFalso(this.respostas);
+  TreviaFalso(this.respostas);
 
   @override
   bool get disponivel => true;
 
   @override
-  Future<RespostaDewson> enviar({
+  Future<RespostaTrevia> enviar({
+    required String temporada,
     required String categoria,
     required String perfil,
     required List<Map<String, Object?>> conteudos,
@@ -45,11 +46,11 @@ RespostaFerramentas pedir(String nome, Map<String, Object?> args) => RespostaFer
 void main() {
   final dados = montarTemporadaExemplo();
   final painel = MontarPainel(agora: () => TemporadaExemploRepository.agora)(dados);
-  final ferramentas = FerramentasDewson(painel);
+  final ferramentas = FerramentasTrevia(painel);
   final primeiroJogo = painel.proximosJogos.first;
   final timeComJogo = painel.time(primeiroJogo.mandanteId).nome;
 
-  group('Ferramentas do Dewson (executadas no app)', () {
+  group('Ferramentas da Trev.ia (executadas no app)', () {
     test('tabela traz todos os times com nome e pontos', () {
       final r = ferramentas.executar('tabela_classificacao', {}).dados;
       final linhas = r['linhas']! as List;
@@ -95,19 +96,19 @@ void main() {
     });
   });
 
-  group('DewsonController', () {
-    final contexto = ContextoDewson(categoria: 'Master', perfil: 'torcedor', painel: painel);
+  group('TreviaController', () {
+    final contexto = ContextoTrevia(categoria: 'Master', perfil: 'torcedor', painel: painel);
 
     test('executa a ferramenta, devolve o resultado e mostra cartão e artigo', () async {
-      final repo = DewsonFalso([
+      final repo = TreviaFalso([
         pedir('proximo_adversario', {'time': timeComJogo}),
         const RespostaTexto('Vocês jogam na próxima rodada. Atenção ao art. 69!'),
       ]);
-      final c = DewsonController(repo);
+      final c = TreviaController(repo);
       await c.perguntar('Quem é meu próximo adversário?', contexto);
 
       final ultima = c.state.mensagens.last;
-      expect(ultima.doDewson, isTrue);
+      expect(ultima.doTrevia, isTrue);
       expect(ultima.cartao?.partidaId, primeiroJogo.id);
       expect(ultima.artigos, ['69']);
       final segunda = repo.enviados[1];
@@ -117,11 +118,11 @@ void main() {
     });
 
     test('erro do servidor aparece e a pergunta não fica na conversa', () async {
-      final repo = DewsonFalso([
-        const RespostaErro('O Dewson está atendendo muita gente agora.'),
+      final repo = TreviaFalso([
+        const RespostaErro('A Trev.ia está atendendo muita gente agora.'),
         const RespostaTexto('Oi!'),
       ]);
-      final c = DewsonController(repo);
+      final c = TreviaController(repo);
       await c.perguntar('Primeira', contexto);
       expect(c.state.mensagens.last.erro, isTrue);
       await c.perguntar('Segunda', contexto);
@@ -129,22 +130,22 @@ void main() {
     });
 
     test('para depois de 4 rodadas de ferramenta', () async {
-      final repo = DewsonFalso([for (var i = 0; i < 5; i++) pedir('artilharia', {})]);
-      final c = DewsonController(repo);
+      final repo = TreviaFalso([for (var i = 0; i < 5; i++) pedir('artilharia', {})]);
+      final c = TreviaController(repo);
       await c.perguntar('Loop?', contexto);
       expect(repo.enviados, hasLength(5));
       expect(c.state.mensagens.last.erro, isTrue);
     });
 
     test('artigos citados', () {
-      expect(DewsonController.artigosDe('Veja o art. 69 e o artigo 73.1.'), ['69', '73.1']);
+      expect(TreviaController.artigosDe('Veja o art. 69 e o artigo 73.1.'), ['69', '73.1']);
     });
   });
 
-  group('HttpDewsonRepository', () {
+  group('HttpTreviaRepository', () {
     test('sem endereço: indisponível e não chama a rede', () async {
       var chamou = false;
-      final repo = HttpDewsonRepository(
+      final repo = HttpTreviaRepository(
         endereco: '',
         cliente: MockClient((_) async {
           chamou = true;
@@ -153,7 +154,7 @@ void main() {
         atestado: () async => 'tok',
       );
       expect(repo.disponivel, isFalse);
-      expect(await repo.enviar(categoria: 'Master', perfil: 'torcedor', conteudos: const []), isA<RespostaErro>());
+      expect(await repo.enviar(temporada: 'master-2027', categoria: 'Master', perfil: 'torcedor', conteudos: const []), isA<RespostaErro>());
       expect(chamou, isFalse);
     });
 
@@ -176,31 +177,31 @@ void main() {
           },
         },
       ];
-      final repo = HttpDewsonRepository(
-        endereco: 'https://dewson.exemplo',
+      final repo = HttpTreviaRepository(
+        endereco: 'https://trevia.exemplo',
         cliente: MockClient((req) async {
           cabecalhos.add(req.headers['x-firebase-appcheck']);
           return http.Response.bytes(utf8.encode(jsonEncode(respostas.removeAt(0))), 200);
         }),
         atestado: () async => 'token-app-check',
       );
-      expect(await repo.enviar(categoria: 'Master', perfil: 'torcedor', conteudos: const []), isA<RespostaTexto>());
-      final f = await repo.enviar(categoria: 'Master', perfil: 'torcedor', conteudos: const []);
+      expect(await repo.enviar(temporada: 'master-2027', categoria: 'Master', perfil: 'torcedor', conteudos: const []), isA<RespostaTexto>());
+      final f = await repo.enviar(temporada: 'master-2027', categoria: 'Master', perfil: 'torcedor', conteudos: const []);
       expect((f as RespostaFerramentas).chamadas.single.nome, 'jogos');
       expect(cabecalhos, ['token-app-check', 'token-app-check']);
     });
 
     test('sem atestado: não envia e explica', () async {
       var chamou = false;
-      final repo = HttpDewsonRepository(
-        endereco: 'https://dewson.exemplo',
+      final repo = HttpTreviaRepository(
+        endereco: 'https://trevia.exemplo',
         cliente: MockClient((_) async {
           chamou = true;
           return http.Response('{}', 200);
         }),
         atestado: () async => null,
       );
-      final r = await repo.enviar(categoria: 'Master', perfil: 'torcedor', conteudos: const []);
+      final r = await repo.enviar(temporada: 'master-2027', categoria: 'Master', perfil: 'torcedor', conteudos: const []);
       expect((r as RespostaErro).mensagem, contains('versão oficial'));
       expect(chamou, isFalse);
     });

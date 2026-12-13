@@ -1,11 +1,11 @@
-# Dewson, a IA do Calcio Firenze.
+# Trev.ia, a IA do Calcio Firenze.
 #
 # SEGURANÇA: este arquivo é público. Nada de chave, senha ou token aqui.
 # A única credencial do Worker é GEMINI_API_KEY, gravada como *secret* do
-# Cloudflare pelo workflow .github/workflows/dewson.yml a partir dos segredos
+# Cloudflare pelo workflow .github/workflows/trevia.yml a partir dos segredos
 # do GitHub. Ela vem de um projeto Google SEM conta de cobrança: se vazar, o
 # máximo que alguém usa é a cota gratuita.
-name = "calcio-dewson"
+name = "calcio-trevia"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = true
@@ -18,12 +18,8 @@ FIREBASE_PROJECT_ID = "calcio-firenze"
 MODELO = "gemini-flash-lite-latest"
 # Livro de regras publicado pela Organização (mesmo documento do app).
 DOC_REGRAS_MASTER = "1Oh_7AXFMTNhMYDg1q_4xQ9aHZyg_o9QuEQT9zocV0rE"
-# Base do Dewson: Google Doc da Organização com perguntas frequentes,
-# informações e orientações de resposta. Cole aqui o ID do documento
-# (o trecho entre /d/ e /edit no link). Vazio: o Dewson usa só o regulamento.
-# O documento deve estar "qualquer pessoa com o link: leitor" e só a
-# Organização pode editá-lo (quem edita orienta o Dewson).
-DOC_BASE = ""
+# Instruções e documentos extras: o app grava em temporadas/{t}/ia/config
+# (Gestão › Configurações da IA) e o Worker lê de lá.
 # Sites que podem chamar o Worker pelo navegador.
 ORIGENS = "https://www.calciofirenze.com.br,https://calciofirenze.com.br,https://calcio-firenze.web.app,https://calcio-firenze.firebaseapp.com"
 

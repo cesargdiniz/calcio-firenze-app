@@ -2,14 +2,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/campeoes.dart';
 import '../../domain/entities/sumula_ao_vivo.dart';
-import '../../domain/repositories/dewson_repository.dart';
-import '../../domain/usecases/ferramentas_dewson.dart';
+import '../../domain/repositories/trevia_repository.dart';
+import '../../domain/usecases/ferramentas_trevia.dart';
 import '../../domain/usecases/montar_painel.dart';
 import '../../domain/usecases/montar_situacao.dart';
 
 /// Uma fala na conversa.
-class MensagemDewson {
-  final bool doDewson;
+class MensagemTrevia {
+  final bool doTrevia;
   final String texto;
   final CartaoProximoJogo? cartao;
 
@@ -17,8 +17,8 @@ class MensagemDewson {
   final List<String> artigos;
   final bool erro;
 
-  const MensagemDewson({
-    required this.doDewson,
+  const MensagemTrevia({
+    required this.doTrevia,
     required this.texto,
     this.cartao,
     this.artigos = const [],
@@ -26,25 +26,28 @@ class MensagemDewson {
   });
 }
 
-class EstadoDewson {
-  final List<MensagemDewson> mensagens;
+class EstadoTrevia {
+  final List<MensagemTrevia> mensagens;
   final bool pensando;
 
-  /// O que o Dewson está fazendo agora ("consultando a tabela…").
+  /// O que a Trev.ia está fazendo agora ("consultando a tabela…").
   final String? fazendo;
 
-  const EstadoDewson({this.mensagens = const [], this.pensando = false, this.fazendo});
+  const EstadoTrevia({this.mensagens = const [], this.pensando = false, this.fazendo});
 }
 
 /// Contexto lido na hora da pergunta: categoria, perfil e dados públicos.
-class ContextoDewson {
+class ContextoTrevia {
+  /// Documento da temporada (ex.: master-2027), para as Configurações da IA.
+  final String temporada;
   final String categoria;
   final String perfil;
   final Painel? painel;
   final SituacaoPessoa? eu;
   final List<SumulaAoVivo> aoVivo;
   final List<TituloTemporada> campeoes;
-  const ContextoDewson({
+  const ContextoTrevia({
+    this.temporada = 'master-2027',
     required this.categoria,
     required this.perfil,
     this.painel,
@@ -54,9 +57,9 @@ class ContextoDewson {
   });
 }
 
-/// Conversa com o Dewson. Executa no app as ferramentas que a IA pede.
-class DewsonController extends Cubit<EstadoDewson> {
-  final DewsonRepository _repositorio;
+/// Conversa com a Trev.ia. Executa no app as ferramentas que a IA pede.
+class TreviaController extends Cubit<EstadoTrevia> {
+  final TreviaRepository _repositorio;
 
   /// Conversa no formato do Gemini (só as últimas falas vão ao servidor).
   final List<Map<String, Object?>> _conteudos = [];
@@ -64,7 +67,7 @@ class DewsonController extends Cubit<EstadoDewson> {
   static const _maxRodadas = 4;
   static const _maxConteudos = 20;
 
-  DewsonController(this._repositorio) : super(const EstadoDewson());
+  TreviaController(this._repositorio) : super(const EstadoTrevia());
 
   bool get disponivel => _repositorio.disponivel;
 
@@ -88,7 +91,7 @@ class DewsonController extends Cubit<EstadoDewson> {
     'campeoes_anteriores': 'abrindo a galeria de campeões…',
   };
 
-  Future<void> perguntar(String texto, ContextoDewson contexto) async {
+  Future<void> perguntar(String texto, ContextoTrevia contexto) async {
     final pergunta = texto.trim();
     if (pergunta.isEmpty || state.pensando) return;
     final limitada = pergunta.length > 1000 ? pergunta.substring(0, 1000) : pergunta;
@@ -98,13 +101,14 @@ class DewsonController extends Cubit<EstadoDewson> {
         {'text': limitada},
       ],
     });
-    var mensagens = [...state.mensagens, MensagemDewson(doDewson: false, texto: limitada)];
-    emit(EstadoDewson(mensagens: mensagens, pensando: true));
+    var mensagens = [...state.mensagens, MensagemTrevia(doTrevia: false, texto: limitada)];
+    emit(EstadoTrevia(mensagens: mensagens, pensando: true));
 
     CartaoProximoJogo? cartao;
     for (var rodada = 0; rodada <= _maxRodadas; rodada++) {
       _aparar();
       final r = await _repositorio.enviar(
+        temporada: contexto.temporada,
         categoria: contexto.categoria,
         perfil: contexto.perfil,
         conteudos: List.unmodifiable(_conteudos),
@@ -120,18 +124,18 @@ class DewsonController extends Cubit<EstadoDewson> {
           });
           mensagens = [
             ...mensagens,
-            MensagemDewson(doDewson: true, texto: texto, cartao: cartao, artigos: artigosDe(texto)),
+            MensagemTrevia(doTrevia: true, texto: texto, cartao: cartao, artigos: artigosDe(texto)),
           ];
-          emit(EstadoDewson(mensagens: mensagens));
+          emit(EstadoTrevia(mensagens: mensagens));
           return;
         case RespostaErro(:final mensagem):
           _desfazerPergunta();
-          emit(EstadoDewson(mensagens: [...mensagens, MensagemDewson(doDewson: true, texto: mensagem, erro: true)]));
+          emit(EstadoTrevia(mensagens: [...mensagens, MensagemTrevia(doTrevia: true, texto: mensagem, erro: true)]));
           return;
         case RespostaFerramentas(:final chamadas, :final conteudo):
           if (rodada == _maxRodadas || contexto.painel == null) break;
-          emit(EstadoDewson(mensagens: mensagens, pensando: true, fazendo: _rotulos[chamadas.first.nome]));
-          final ferramentas = FerramentasDewson(
+          emit(EstadoTrevia(mensagens: mensagens, pensando: true, fazendo: _rotulos[chamadas.first.nome]));
+          final ferramentas = FerramentasTrevia(
             contexto.painel!,
             eu: contexto.eu,
             aoVivo: contexto.aoVivo,
@@ -154,11 +158,11 @@ class DewsonController extends Cubit<EstadoDewson> {
     }
     _desfazerPergunta();
     emit(
-      EstadoDewson(
+      EstadoTrevia(
         mensagens: [
           ...mensagens,
-          const MensagemDewson(
-            doDewson: true,
+          const MensagemTrevia(
+            doTrevia: true,
             texto: 'Não consegui montar essa resposta agora. Tente perguntar de outro jeito.',
             erro: true,
           ),
@@ -189,6 +193,6 @@ class DewsonController extends Cubit<EstadoDewson> {
 
   void recomecar() {
     _conteudos.clear();
-    emit(const EstadoDewson());
+    emit(const EstadoTrevia());
   }
 }

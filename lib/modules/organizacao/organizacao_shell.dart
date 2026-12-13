@@ -16,7 +16,7 @@ import '../categoria/categoria_controller.dart';
 import '../categoria/seletor_categoria.dart';
 import '../login/login_screen.dart';
 import 'organizacao_controller.dart';
-import '../dewson/botao_dewson.dart';
+import '../trevia/botao_trevia.dart';
 
 /// Entrega o estado "pronto" às telas da Organização.
 class ComOrg extends StatelessWidget {
@@ -64,7 +64,7 @@ class OrganizacaoShell extends StatelessWidget {
               perfil: 'Organização · ${categoria.nome}',
               onSair: context.read<OrganizacaoController>().sair,
             ),
-            conteudo: ComDewson(perfil: 'organizacao', child: navegacao),
+            conteudo: ComTrevia(perfil: 'organizacao', child: navegacao),
           ),
         ),
       OrgCarregando() => const Scaffold(
@@ -125,7 +125,7 @@ class OrganizacaoShell extends StatelessWidget {
                 opcoes: categorias,
                 onEscolher: context.read<OrganizacaoController>().escolherCategoria,
               ),
-              Expanded(child: ComDewson(perfil: 'organizacao', child: navegacao)),
+              Expanded(child: ComTrevia(perfil: 'organizacao', child: navegacao)),
             ],
           ),
         ),

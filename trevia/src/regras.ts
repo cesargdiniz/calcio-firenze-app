@@ -1,7 +1,7 @@
 /**
- * Textos de documentos públicos do Google Docs (livro de regras e Base do
- * Dewson), lidos dos mesmos documentos que a Organização edita. Guardados em
- * memória por 1 hora: edições chegam ao Dewson sem publicar nada.
+ * Textos de documentos públicos do Google Docs (livro de regras e documentos
+ * das Configurações da IA), lidos dos mesmos documentos que a Organização edita. Guardados em
+ * memória por 1 hora: edições chegam aa Trev.ia sem publicar nada.
  */
 const UMA_HORA = 60 * 60 * 1000;
 const LIMITE_CARACTERES = 120_000;

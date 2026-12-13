@@ -5,7 +5,7 @@ import '../../shared/layout/menu_lateral.dart';
 import '../../shared/layout/tela_larga.dart';
 import '../categoria/seletor_categoria.dart';
 import 'widgets/faixa_exemplo.dart';
-import '../dewson/botao_dewson.dart';
+import '../trevia/botao_trevia.dart';
 
 /// Barra de baixo do Torcedor (componente "Nav/Torcedor") e a categoria no
 /// topo. Na primeira abertura, pede a categoria antes. No computador, menu
@@ -67,7 +67,7 @@ class TorcedorShell extends StatelessWidget {
       conteudo: Column(
         children: [
           const FaixaExemplo(),
-          Expanded(child: ComDewson(perfil: 'torcedor', child: navegacao)),
+          Expanded(child: ComTrevia(perfil: 'torcedor', child: navegacao)),
         ],
       ),
     );
@@ -80,7 +80,7 @@ class TorcedorShell extends StatelessWidget {
         children: [
           const BarraCategoriaDoApp(),
           const FaixaExemplo(),
-          Expanded(child: ComDewson(perfil: 'torcedor', child: navegacao)),
+          Expanded(child: ComTrevia(perfil: 'torcedor', child: navegacao)),
         ],
       ),
     ),

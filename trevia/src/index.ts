@@ -1,5 +1,5 @@
 /**
- * Dewson, a IA do Calcio Firenze.
+ * Trev.ia, a IA do Calcio Firenze.
  *
  * POST /v1/conversa
  *   Cabeçalho X-Firebase-AppCheck: atestado do app (obrigatório).
@@ -16,7 +16,8 @@ import { verificarAppCheck } from './appcheck';
 import { FERRAMENTAS } from './ferramentas';
 import { perguntarAoGemini } from './gemini';
 import { instrucoes } from './instrucoes';
-import { textoDasRegras, textoDoDocumento } from './regras';
+import { lerConfiguracao } from './configuracao';
+import { textoDasRegras } from './regras';
 import { PedidoInvalido, validarPedido } from './validacao';
 
 export interface Env {
@@ -25,7 +26,6 @@ export interface Env {
   FIREBASE_PROJECT_NUMBER: string;
   FIREBASE_PROJECT_ID: string;
   DOC_REGRAS_MASTER?: string;
-  DOC_BASE?: string;
   ORIGENS: string;
   LIMITE?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
@@ -40,8 +40,8 @@ const MENSAGENS = {
   invalido: 'Não entendi o pedido. Atualize o app e tente de novo.',
   appCheck: 'Não consegui confirmar que esta é a versão oficial do app. Atualize o app e tente de novo.',
   limite: 'Muitas perguntas seguidas. Espere um minutinho e tente de novo.',
-  cota: 'O Dewson está atendendo muita gente agora. Tente de novo mais tarde.',
-  indisponivel: 'O Dewson não conseguiu responder agora. Tente de novo em instantes.',
+  cota: 'A Trev.ia está atendendo muita gente agora. Tente de novo mais tarde.',
+  indisponivel: 'A Trev.ia não conseguiu responder agora. Tente de novo em instantes.',
   bloqueado: 'Não posso responder isso. Pergunte algo sobre o Calcio Firenze!',
 };
 
@@ -94,8 +94,9 @@ export function criarTratador(deps: Dependencias) {
     if (req.method === 'GET' && url.pathname === '/saude') return json({ ok: true }, 200, cors);
     if (req.method !== 'POST' || url.pathname !== '/v1/conversa') return json({ tipo: 'erro', mensagem: MENSAGENS.invalido }, 404, cors);
 
+    const atestado = req.headers.get('x-firebase-appcheck');
     const app = await verificarAppCheck(
-      req.headers.get('x-firebase-appcheck'),
+      atestado,
       env.FIREBASE_PROJECT_NUMBER,
       env.FIREBASE_PROJECT_ID,
       deps.chavesAppCheck,
@@ -121,12 +122,20 @@ export function criarTratador(deps: Dependencias) {
     const agora = deps.agora();
     const regulamento =
       pedido.categoria === 'Master' ? await textoDasRegras(env.DOC_REGRAS_MASTER, agora.getTime(), deps.buscar) : null;
-    const base = await textoDoDocumento(env.DOC_BASE, agora.getTime(), deps.buscar);
+    const configuracao = pedido.temporada
+      ? await lerConfiguracao({
+          projetoId: env.FIREBASE_PROJECT_ID,
+          temporada: pedido.temporada,
+          atestado: atestado!,
+          agora: agora.getTime(),
+          buscar: deps.buscar,
+        })
+      : null;
 
     const r = await perguntarAoGemini({
       chave: env.GEMINI_API_KEY,
       modelo: env.MODELO,
-      instrucoes: instrucoes({ categoria: pedido.categoria, perfil: pedido.perfil, hoje: hoje(agora), regulamento, base }),
+      instrucoes: instrucoes({ categoria: pedido.categoria, perfil: pedido.perfil, hoje: hoje(agora), regulamento, configuracao }),
       conteudos: pedido.conteudos,
       ferramentas: FERRAMENTAS,
       buscar: deps.buscar,

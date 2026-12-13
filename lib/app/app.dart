@@ -30,8 +30,9 @@ import '../data/memoria/memoria_repositories.dart';
 import '../domain/repositories/campeoes_repository.dart';
 import '../modules/campeoes/campeoes_controller.dart';
 import 'router.dart';
-import '../domain/repositories/dewson_repository.dart';
-import '../modules/dewson/dewson_controller.dart';
+import '../domain/repositories/configuracao_ia_repository.dart';
+import '../domain/repositories/trevia_repository.dart';
+import '../modules/trevia/trevia_controller.dart';
 import '../shared/widgets/coluna_larga.dart';
 import '../shared/widgets/jogos_ao_vivo.dart';
 
@@ -60,8 +61,11 @@ class CalcioApp extends StatefulWidget {
   /// Súmula ao vivo e assinatura do árbitro. Sem ele (testes), em memória.
   final SumulaAoVivoRepository? aoVivo;
 
-  /// Dewson, a IA. Nulo: sem botão do Dewson.
-  final DewsonRepository? dewson;
+  /// Configurações da Trev.ia (Gestão). Nulo: em memória.
+  final ConfiguracaoIaRepository? configuracaoIa;
+
+  /// Trev.ia, a IA. Nulo: sem botão da Trev.ia.
+  final TreviaRepository? trevia;
   final String initialLocation;
 
   const CalcioApp({
@@ -81,7 +85,8 @@ class CalcioApp extends StatefulWidget {
     this.campeoes,
     this.calendario,
     this.aoVivo,
-    this.dewson,
+    this.trevia,
+    this.configuracaoIa,
     this.initialLocation = '/',
   });
 
@@ -107,6 +112,7 @@ class _CalcioAppState extends State<CalcioApp> {
       );
   StreamSubscription<Map<DateTime, DateTime>>? _ajustes;
   late final SumulaAoVivoRepository _aoVivo = widget.aoVivo ?? MemoriaSumulaAoVivoRepository();
+  late final ConfiguracaoIaRepository _configuracaoIa = widget.configuracaoIa ?? MemoriaConfiguracaoIaRepository();
 
   @override
   void initState() {
@@ -141,6 +147,7 @@ class _CalcioAppState extends State<CalcioApp> {
       RepositoryProvider<SeletorImagem>.value(value: widget.seletorImagem),
       RepositoryProvider<OrganizacaoRepository>.value(value: widget.organizacao),
       RepositoryProvider<SumulaAoVivoRepository>.value(value: _aoVivo),
+      RepositoryProvider<ConfiguracaoIaRepository>.value(value: _configuracaoIa),
     ],
     child: MultiBlocProvider(
       providers: [
@@ -149,7 +156,7 @@ class _CalcioAppState extends State<CalcioApp> {
           create: (_) =>
               CampeoesController(widget.campeoes ?? MemoriaCampeoesRepository())..iniciar(),
         ),
-        BlocProvider(create: (_) => DewsonController(widget.dewson ?? const DewsonDesligado())),
+        BlocProvider(create: (_) => TreviaController(widget.trevia ?? const TreviaDesligado())),
         BlocProvider(
           create: (_) =>
               TorcedorController(widget.temporada, widget.montarPainel, _categoria)..iniciar(),

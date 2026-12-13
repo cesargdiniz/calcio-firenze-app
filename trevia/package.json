@@ -1,8 +1,8 @@
 {
-  "name": "calcio-dewson",
+  "name": "calcio-trevia",
   "private": true,
   "type": "module",
-  "description": "Dewson, a IA do Calcio Firenze: Worker que conversa com o Gemini sem guardar nenhuma credencial do Google Cloud.",
+  "description": "Trev.ia, a IA do Calcio Firenze: Worker que conversa com o Gemini sem guardar nenhuma credencial do Google Cloud.",
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

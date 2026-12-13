@@ -1,15 +1,15 @@
-/// Conversa com o Dewson, a IA do Calcio Firenze.
+/// Conversa com a Trev.ia, a IA do Calcio Firenze.
 ///
 /// O servidor (Cloudflare Worker) só repassa a conversa ao Gemini. Quando a
 /// IA precisa de um dado, devolve [RespostaFerramentas]: o app executa as
-/// ferramentas com os próprios dados ([FerramentasDewson]) e manda de novo.
+/// ferramentas com os próprios dados ([FerramentasTrevia]) e manda de novo.
 library;
 
-sealed class RespostaDewson {
-  const RespostaDewson();
+sealed class RespostaTrevia {
+  const RespostaTrevia();
 }
 
-final class RespostaTexto extends RespostaDewson {
+final class RespostaTexto extends RespostaTrevia {
   final String texto;
   const RespostaTexto(this.texto);
 }
@@ -20,7 +20,7 @@ final class ChamadaFerramenta {
   const ChamadaFerramenta(this.nome, this.args);
 }
 
-final class RespostaFerramentas extends RespostaDewson {
+final class RespostaFerramentas extends RespostaTrevia {
   final List<ChamadaFerramenta> chamadas;
 
   /// A vez da IA, como veio (vai de volta na conversa).
@@ -28,34 +28,36 @@ final class RespostaFerramentas extends RespostaDewson {
   const RespostaFerramentas(this.chamadas, this.conteudo);
 }
 
-final class RespostaErro extends RespostaDewson {
+final class RespostaErro extends RespostaTrevia {
   final String mensagem;
   const RespostaErro(this.mensagem);
 }
 
-abstract interface class DewsonRepository {
-  /// Falso quando o app foi publicado sem o endereço do Dewson.
+abstract interface class TreviaRepository {
+  /// Falso quando o app foi publicado sem o endereço da Trev.ia.
   bool get disponivel;
 
   /// [conteudos] no formato do Gemini: `{role, parts}`.
-  Future<RespostaDewson> enviar({
+  Future<RespostaTrevia> enviar({
+    required String temporada,
     required String categoria,
     required String perfil,
     required List<Map<String, Object?>> conteudos,
   });
 }
 
-/// Sem Dewson (testes, ou app sem endereço configurado).
-class DewsonDesligado implements DewsonRepository {
-  const DewsonDesligado();
+/// Sem Trev.ia (testes, ou app sem endereço configurado).
+class TreviaDesligado implements TreviaRepository {
+  const TreviaDesligado();
 
   @override
   bool get disponivel => false;
 
   @override
-  Future<RespostaDewson> enviar({
+  Future<RespostaTrevia> enviar({
+    required String temporada,
     required String categoria,
     required String perfil,
     required List<Map<String, Object?>> conteudos,
-  }) async => const RespostaErro('O Dewson ainda não está disponível.');
+  }) async => const RespostaErro('A Trev.ia ainda não está disponível.');
 }

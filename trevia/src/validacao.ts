@@ -26,6 +26,8 @@ export interface Conteudo {
 }
 
 export interface Pedido {
+  /** Documento da temporada no Firestore (ex.: master-2027). */
+  temporada: string | null;
   categoria: (typeof CATEGORIAS)[number];
   perfil: (typeof PERFIS)[number];
   conteudos: Conteudo[];
@@ -94,5 +96,6 @@ export function validarPedido(bruto: string): Pedido {
   });
   if (conteudos[conteudos.length - 1].role !== 'user') falha('a conversa deve terminar na vez da pessoa');
   if (rodadasDesdeAPergunta(conteudos) > LIMITES.rodadasFerramenta) falha('ferramentas demais');
-  return { categoria: o.categoria as Pedido['categoria'], perfil: o.perfil as Pedido['perfil'], conteudos };
+  const temporada = typeof o.temporada === 'string' && /^[a-z0-9-]{3,40}$/.test(o.temporada) ? o.temporada : null;
+  return { temporada, categoria: o.categoria as Pedido['categoria'], perfil: o.perfil as Pedido['perfil'], conteudos };
 }

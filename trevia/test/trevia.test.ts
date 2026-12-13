@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { verificarAppCheck } from '../src/appcheck';
 import { criarTratador, type Env } from '../src/index';
 import { limparCacheRegras } from '../src/regras';
+import { limparCacheConfiguracao } from '../src/configuracao';
 import { LIMITES, validarPedido } from '../src/validacao';
 
 const NUM = '1010799319095';
@@ -30,7 +31,10 @@ beforeAll(async () => {
   chaves = createLocalJWKSet({ keys: [jwk] });
 });
 
-beforeEach(() => limparCacheRegras());
+beforeEach(() => {
+  limparCacheRegras();
+  limparCacheConfiguracao();
+});
 
 const env = (extra: Partial<Env> = {}): Env => ({
   GEMINI_API_KEY: CHAVE_FALSA,
@@ -50,7 +54,25 @@ function geminiDevolve(corpo: unknown, status = 200) {
   const buscar = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     chamadas.push({ url, corpo: init?.body as string | undefined, cabecalhos: init?.headers });
-    if (url.includes('doc-base')) return new Response('Como o Dewson deve responder: sempre lembre o prazo de 24 h para pagar cartões.');
+    if (url.includes('firestore.googleapis.com')) {
+      if (url.includes('/temporadas/sem-config/')) return new Response('{}', { status: 404 });
+      return new Response(
+        JSON.stringify({
+          fields: {
+            instrucoes: { stringValue: 'Sempre lembre o prazo de 24 h para pagar cartões.' },
+            documentos: {
+              arrayValue: {
+                values: [
+                  { mapValue: { fields: { titulo: { stringValue: 'Locais' }, texto: { stringValue: 'Os jogos são no Campo Firenze.' } } } },
+                  { mapValue: { fields: { titulo: { stringValue: 'FAQ' }, googleDoc: { stringValue: 'docFaqDaOrganizacao1234567' } } } },
+                ],
+              },
+            },
+          },
+        }),
+      );
+    }
+    if (url.includes('docFaqDaOrganizacao')) return new Response('Inscrições vão até 10/01.');
     if (url.includes('docs.google.com')) return new Response('69 - O jogador que receber 3 cartões amarelos cumprirá 1 jogo de suspensão.');
     return new Response(JSON.stringify(corpo), { status });
   }) as typeof fetch;
@@ -65,7 +87,7 @@ async function chamar(opcoes: { corpo?: string; tok?: string | null; origem?: st
   if (tok) headers['x-firebase-appcheck'] = tok;
   if (opcoes.origem) headers.origin = opcoes.origem;
   const res = await tratar(
-    new Request('https://dewson.exemplo/v1/conversa', { method: 'POST', headers, body: opcoes.corpo ?? pergunta() }),
+    new Request('https://trevia.exemplo/v1/conversa', { method: 'POST', headers, body: opcoes.corpo ?? pergunta() }),
     opcoes.e ?? env(),
   );
   return { res, corpo: await res.text(), chamadas: g.chamadas };
@@ -135,18 +157,31 @@ describe('POST /v1/conversa', () => {
     expect(JSON.parse(corpo)).toEqual({ tipo: 'texto', texto: 'A Udinese lidera.' });
     const gemini = chamadas.find((c) => c.url.includes('generativelanguage'))!;
     const enviado = JSON.parse(gemini.corpo!);
-    expect(enviado.systemInstruction.parts[0].text).toContain('Dewson');
+    expect(enviado.systemInstruction.parts[0].text).toContain('Trev.ia');
     expect(enviado.systemInstruction.parts[0].text).toContain('3 cartões amarelos');
     expect(enviado.tools[0].functionDeclarations.length).toBeGreaterThan(0);
   });
 
-  it('com a Base do Dewson configurada, ela entra nas instruções', async () => {
-    const sem = await chamar({});
-    const textoSem = JSON.parse(sem.chamadas.find((c) => c.url.includes('generativelanguage'))!.corpo!).systemInstruction.parts[0].text;
-    expect(textoSem).not.toContain('BASE DO DEWSON');
-    const com = await chamar({ e: env({ DOC_BASE: 'doc-base' }) });
-    const textoCom = JSON.parse(com.chamadas.find((c) => c.url.includes('generativelanguage'))!.corpo!).systemInstruction.parts[0].text;
-    expect(textoCom).toContain('prazo de 24 h');
+  it('lê as Configurações da IA da temporada com o atestado do app', async () => {
+    const corpo = JSON.stringify({ temporada: 'master-2027', categoria: 'Master', perfil: 'torcedor', conteudos: [{ role: 'user', parts: [{ text: 'oi' }] }] });
+    const { chamadas } = await chamar({ corpo });
+    const fs = chamadas.find((c) => c.url.includes('firestore.googleapis.com'))!;
+    expect(fs.url).toContain('/temporadas/master-2027/ia/config');
+    expect((fs.cabecalhos as Record<string, string>)['x-firebase-appcheck']).toBeTruthy();
+    const instr = JSON.parse(chamadas.find((c) => c.url.includes('generativelanguage'))!.corpo!).systemInstruction.parts[0].text;
+    expect(instr).toContain('ORIENTAÇÕES DA ORGANIZAÇÃO');
+    expect(instr).toContain('prazo de 24 h');
+    expect(instr).toContain('Campo Firenze');
+    expect(instr).toContain('Inscrições vão até 10/01');
+  });
+
+  it('sem configuração ou com temporada inválida, segue só com o regulamento', async () => {
+    const sem = JSON.stringify({ temporada: 'sem-config', categoria: 'Master', perfil: 'torcedor', conteudos: [{ role: 'user', parts: [{ text: 'oi' }] }] });
+    const r1 = await chamar({ corpo: sem });
+    expect(r1.res.status).toBe(200);
+    const malicioso = JSON.stringify({ temporada: '../../usuarios', categoria: 'Master', perfil: 'torcedor', conteudos: [{ role: 'user', parts: [{ text: 'oi' }] }] });
+    const r2 = await chamar({ corpo: malicioso });
+    expect(r2.chamadas.some((c) => c.url.includes('firestore'))).toBe(false);
   });
 
   it('a chave vai só no cabeçalho para o Google, nunca na resposta nem na URL', async () => {
