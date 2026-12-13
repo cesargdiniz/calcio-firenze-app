@@ -17,9 +17,9 @@ Future<void> ativarAppCheck() async {
   if (kIsWeb && _chaveRecaptcha.isEmpty) return;
   try {
     await FirebaseAppCheck.instance.activate(
-      androidProvider: kDebugMode ? AndroidProvider.debug : AndroidProvider.playIntegrity,
-      appleProvider: kDebugMode ? AppleProvider.debug : AppleProvider.deviceCheck,
-      webProvider: kIsWeb ? ReCaptchaV3Provider(_chaveRecaptcha) : null,
+      providerAndroid: kDebugMode ? const AndroidDebugProvider() : const AndroidPlayIntegrityProvider(),
+      providerApple: kDebugMode ? const AppleDebugProvider() : const AppleDeviceCheckProvider(),
+      providerWeb: kIsWeb ? ReCaptchaV3Provider(_chaveRecaptcha) : null,
     );
     await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(true);
   } catch (e) {
