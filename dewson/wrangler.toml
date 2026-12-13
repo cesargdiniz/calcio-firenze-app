@@ -18,6 +18,12 @@ FIREBASE_PROJECT_ID = "calcio-firenze"
 MODELO = "gemini-flash-lite-latest"
 # Livro de regras publicado pela Organização (mesmo documento do app).
 DOC_REGRAS_MASTER = "1Oh_7AXFMTNhMYDg1q_4xQ9aHZyg_o9QuEQT9zocV0rE"
+# Base do Dewson: Google Doc da Organização com perguntas frequentes,
+# informações e orientações de resposta. Cole aqui o ID do documento
+# (o trecho entre /d/ e /edit no link). Vazio: o Dewson usa só o regulamento.
+# O documento deve estar "qualquer pessoa com o link: leitor" e só a
+# Organização pode editá-lo (quem edita orienta o Dewson).
+DOC_BASE = ""
 # Sites que podem chamar o Worker pelo navegador.
 ORIGENS = "https://www.calciofirenze.com.br,https://calciofirenze.com.br,https://calcio-firenze.web.app,https://calcio-firenze.firebaseapp.com"
 

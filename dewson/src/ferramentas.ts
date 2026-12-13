@@ -66,6 +66,31 @@ export const FERRAMENTAS: DeclaracaoFerramenta[] = [
     description: 'Destaques de um time: artilheiros, melhor da partida, campanha e cartões.',
     parameters: { type: 'OBJECT', properties: { time }, required: ['time'] },
   },
+  {
+    name: 'melhor_ataque_e_defesa',
+    description: 'Times com mais gols marcados (melhor ataque) e menos gols sofridos (melhor defesa).',
+  },
+  {
+    name: 'evolucao_na_tabela',
+    description: 'Posição de um time na tabela ao fim de cada rodada, por turno.',
+    parameters: { type: 'OBJECT', properties: { time }, required: ['time'] },
+  },
+  {
+    name: 'confronto_direto',
+    description: 'Jogos entre dois times nesta temporada (resultados e próximos).',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        time_a: { ...time, description: 'Primeiro time.' },
+        time_b: { ...time, description: 'Segundo time.' },
+      },
+      required: ['time_a', 'time_b'],
+    },
+  },
+  {
+    name: 'campeoes_anteriores',
+    description: 'Campeões das temporadas anteriores da categoria, com os prêmios individuais.',
+  },
 ];
 
 export const NOMES_FERRAMENTAS = new Set(FERRAMENTAS.map((f) => f.name));
