@@ -1,6 +1,8 @@
 import 'package:calcio_firenze/data/exemplo/temporada_exemplo.dart';
 import 'package:calcio_firenze/domain/repositories/dewson_repository.dart';
 import 'package:calcio_firenze/domain/usecases/montar_painel.dart';
+import 'package:calcio_firenze/modules/dewson/dewson_screen.dart';
+import 'package:calcio_firenze/shared/layout/tela_larga.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,8 +35,15 @@ void main() {
     await tester.tap(find.text('Pergunte ao Dewson'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Eu sou o Dewson'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Não envie dados pessoais'),
+      200,
+      scrollable: find.descendant(of: find.byType(ConversaDewson), matching: find.byType(Scrollable)),
+    );
     expect(find.textContaining('Não envie dados pessoais'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Quem é meu próximo adversário?'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Quem é meu próximo adversário?'));
     await tester.pumpAndSettle();
 
@@ -56,6 +65,8 @@ void main() {
   });
 
   testWidgets('No computador abre como painel à direita', (tester) async {
+    TelaLarga.forcar = true;
+    addTearDown(() => TelaLarga.forcar = null);
     final repo = DewsonFalso([const RespostaTexto('A tabela está assim.')]);
     await abrirApp(tester, dewson: repo, tela: const Size(1440, 900), densidade: 1);
     await tester.tap(find.text('Torcedor'));
