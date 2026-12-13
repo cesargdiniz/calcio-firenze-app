@@ -1,0 +1,227 @@
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWTVerifyGetKey } from 'jose';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { verificarAppCheck } from '../src/appcheck';
+import { criarTratador, type Env } from '../src/index';
+import { limparCacheRegras } from '../src/regras';
+import { limparCacheConfiguracao } from '../src/configuracao';
+import { LIMITES, validarPedido } from '../src/validacao';
+
+const NUM = '1010799319095';
+const ID = 'calcio-firenze';
+const CHAVE_FALSA = 'chave-de-teste-nao-real';
+
+let chaves: JWTVerifyGetKey;
+let privada: CryptoKey;
+
+async function token(opcoes: { iss?: string; sub?: string; exp?: string } = {}) {
+  return new SignJWT({})
+    .setProtectedHeader({ alg: 'RS256', kid: 'k1', typ: 'JWT' })
+    .setIssuer(opcoes.iss ?? `https://firebaseappcheck.googleapis.com/${NUM}`)
+    .setAudience([`projects/${NUM}`, `projects/${ID}`])
+    .setSubject(opcoes.sub ?? `1:${NUM}:android:8233603a574129c1ba47b2`)
+    .setIssuedAt()
+    .setExpirationTime(opcoes.exp ?? '1h')
+    .sign(privada);
+}
+
+beforeAll(async () => {
+  const par = await generateKeyPair('RS256', { extractable: true });
+  privada = par.privateKey as CryptoKey;
+  const jwk = { ...(await exportJWK(par.publicKey)), kid: 'k1', alg: 'RS256', use: 'sig' };
+  chaves = createLocalJWKSet({ keys: [jwk] });
+});
+
+beforeEach(() => {
+  limparCacheRegras();
+  limparCacheConfiguracao();
+});
+
+const env = (extra: Partial<Env> = {}): Env => ({
+  GEMINI_API_KEY: CHAVE_FALSA,
+  MODELO: 'gemini-teste',
+  FIREBASE_PROJECT_NUMBER: NUM,
+  FIREBASE_PROJECT_ID: ID,
+  DOC_REGRAS_MASTER: 'doc-teste',
+  ORIGENS: 'https://www.calciofirenze.com.br',
+  ...extra,
+});
+
+const pergunta = (texto = 'Quem lidera a tabela?') =>
+  JSON.stringify({ categoria: 'Master', perfil: 'torcedor', conteudos: [{ role: 'user', parts: [{ text: texto }] }] });
+
+function geminiDevolve(corpo: unknown, status = 200) {
+  const chamadas: { url: string; corpo?: string; cabecalhos?: HeadersInit }[] = [];
+  const buscar = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    chamadas.push({ url, corpo: init?.body as string | undefined, cabecalhos: init?.headers });
+    if (url.includes('firestore.googleapis.com')) {
+      if (url.includes('/temporadas/sem-config/')) return new Response('{}', { status: 404 });
+      return new Response(
+        JSON.stringify({
+          fields: {
+            instrucoes: { stringValue: 'Sempre lembre o prazo de 24 h para pagar cartões.' },
+            documentos: {
+              arrayValue: {
+                values: [
+                  { mapValue: { fields: { titulo: { stringValue: 'Locais' }, texto: { stringValue: 'Os jogos são no Campo Firenze.' } } } },
+                  { mapValue: { fields: { titulo: { stringValue: 'FAQ' }, googleDoc: { stringValue: 'docFaqDaOrganizacao1234567' } } } },
+                ],
+              },
+            },
+          },
+        }),
+      );
+    }
+    if (url.includes('docFaqDaOrganizacao')) return new Response('Inscrições vão até 10/01.');
+    if (url.includes('docs.google.com')) return new Response('69 - O jogador que receber 3 cartões amarelos cumprirá 1 jogo de suspensão.');
+    return new Response(JSON.stringify(corpo), { status });
+  }) as typeof fetch;
+  return { buscar, chamadas };
+}
+
+async function chamar(opcoes: { corpo?: string; tok?: string | null; origem?: string; gemini?: unknown; status?: number; e?: Env }) {
+  const g = geminiDevolve(opcoes.gemini ?? { candidates: [{ content: { parts: [{ text: 'A Udinese lidera.' }] } }] }, opcoes.status);
+  const tratar = criarTratador({ buscar: g.buscar, chavesAppCheck: chaves, agora: () => new Date('2026-12-13T12:00:00Z') });
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  const tok = opcoes.tok === undefined ? await token() : opcoes.tok;
+  if (tok) headers['x-firebase-appcheck'] = tok;
+  if (opcoes.origem) headers.origin = opcoes.origem;
+  const res = await tratar(
+    new Request('https://trevia.exemplo/v1/conversa', { method: 'POST', headers, body: opcoes.corpo ?? pergunta() }),
+    opcoes.e ?? env(),
+  );
+  return { res, corpo: await res.text(), chamadas: g.chamadas };
+}
+
+describe('App Check', () => {
+  it('aceita o token do app do Calcio', async () => {
+    expect(await verificarAppCheck(await token(), NUM, ID, chaves)).toEqual({ appId: `1:${NUM}:android:8233603a574129c1ba47b2` });
+  });
+  it('recusa outro projeto, token vencido e ausência', async () => {
+    expect(await verificarAppCheck(await token({ iss: 'https://firebaseappcheck.googleapis.com/999' }), NUM, ID, chaves)).toBeNull();
+    expect(await verificarAppCheck(await token({ sub: '1:999:android:x' }), NUM, ID, chaves)).toBeNull();
+    expect(await verificarAppCheck(await token({ exp: '-1m' }), NUM, ID, chaves)).toBeNull();
+    expect(await verificarAppCheck(null, NUM, ID, chaves)).toBeNull();
+    expect(await verificarAppCheck('nao.e.jwt', NUM, ID, chaves)).toBeNull();
+  });
+});
+
+describe('validação do pedido', () => {
+  it('aceita uma pergunta simples', () => {
+    expect(validarPedido(pergunta()).conteudos).toHaveLength(1);
+  });
+  it('recusa texto longo, ferramenta desconhecida e papéis trocados', () => {
+    expect(() => validarPedido(pergunta('x'.repeat(LIMITES.caracteresTexto + 1)))).toThrow();
+    const base = { categoria: 'Master', perfil: 'torcedor' };
+    expect(() =>
+      validarPedido(JSON.stringify({ ...base, conteudos: [{ role: 'user', parts: [{ functionResponse: { name: 'apagar_tudo', response: {} } }] }] })),
+    ).toThrow();
+    expect(() =>
+      validarPedido(JSON.stringify({ ...base, conteudos: [{ role: 'model', parts: [{ functionResponse: { name: 'artilharia', response: {} } }] }, { role: 'user', parts: [{ text: 'oi' }] }] })),
+    ).toThrow();
+    expect(() => validarPedido(JSON.stringify({ ...base, conteudos: [{ role: 'model', parts: [{ text: 'oi' }] }] }))).toThrow();
+    expect(() => validarPedido(JSON.stringify({ ...base, categoria: 'Copa do Mundo', conteudos: [{ role: 'user', parts: [{ text: 'oi' }] }] }))).toThrow();
+  });
+  it('limita as rodadas de ferramenta por pergunta', () => {
+    const rodada = [
+      { role: 'model', parts: [{ functionCall: { name: 'artilharia', args: {} } }] },
+      { role: 'user', parts: [{ functionResponse: { name: 'artilharia', response: { ok: true } } }] },
+    ];
+    const conversa = (n: number) => [{ role: 'user', parts: [{ text: 'oi' }] }, ...Array(n).fill(rodada).flat()];
+    const corpo = (n: number) => JSON.stringify({ categoria: 'Master', perfil: 'torcedor', conteudos: conversa(n) });
+    expect(() => validarPedido(corpo(LIMITES.rodadasFerramenta))).not.toThrow();
+    expect(() => validarPedido(corpo(LIMITES.rodadasFerramenta + 1))).toThrow();
+  });
+});
+
+describe('POST /v1/conversa', () => {
+  it('sem App Check: 401 e não chama o Gemini', async () => {
+    const { res, chamadas } = await chamar({ tok: null });
+    expect(res.status).toBe(401);
+    expect(chamadas).toHaveLength(0);
+  });
+
+  it('site de fora: 403', async () => {
+    const { res } = await chamar({ origem: 'https://site-malicioso.exemplo' });
+    expect(res.status).toBe(403);
+  });
+
+  it('site oficial: responde com CORS do próprio site', async () => {
+    const { res } = await chamar({ origem: 'https://www.calciofirenze.com.br' });
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://www.calciofirenze.com.br');
+  });
+
+  it('responde o texto do Gemini, com instruções e regulamento', async () => {
+    const { res, corpo, chamadas } = await chamar({});
+    expect(res.status).toBe(200);
+    expect(JSON.parse(corpo)).toEqual({ tipo: 'texto', texto: 'A Udinese lidera.' });
+    const gemini = chamadas.find((c) => c.url.includes('generativelanguage'))!;
+    const enviado = JSON.parse(gemini.corpo!);
+    expect(enviado.systemInstruction.parts[0].text).toContain('Trev.ia');
+    expect(enviado.systemInstruction.parts[0].text).toContain('3 cartões amarelos');
+    expect(enviado.tools[0].functionDeclarations.length).toBeGreaterThan(0);
+  });
+
+  it('lê as Configurações da IA da temporada com o atestado do app', async () => {
+    const corpo = JSON.stringify({ temporada: 'master-2027', categoria: 'Master', perfil: 'torcedor', conteudos: [{ role: 'user', parts: [{ text: 'oi' }] }] });
+    const { chamadas } = await chamar({ corpo });
+    const fs = chamadas.find((c) => c.url.includes('firestore.googleapis.com'))!;
+    expect(fs.url).toContain('/temporadas/master-2027/ia/config');
+    expect((fs.cabecalhos as Record<string, string>)['x-firebase-appcheck']).toBeTruthy();
+    const instr = JSON.parse(chamadas.find((c) => c.url.includes('generativelanguage'))!.corpo!).systemInstruction.parts[0].text;
+    expect(instr).toContain('ORIENTAÇÕES DA ORGANIZAÇÃO');
+    expect(instr).toContain('prazo de 24 h');
+    expect(instr).toContain('Campo Firenze');
+    expect(instr).toContain('Inscrições vão até 10/01');
+  });
+
+  it('sem configuração ou com temporada inválida, segue só com o regulamento', async () => {
+    const sem = JSON.stringify({ temporada: 'sem-config', categoria: 'Master', perfil: 'torcedor', conteudos: [{ role: 'user', parts: [{ text: 'oi' }] }] });
+    const r1 = await chamar({ corpo: sem });
+    expect(r1.res.status).toBe(200);
+    const malicioso = JSON.stringify({ temporada: '../../usuarios', categoria: 'Master', perfil: 'torcedor', conteudos: [{ role: 'user', parts: [{ text: 'oi' }] }] });
+    const r2 = await chamar({ corpo: malicioso });
+    expect(r2.chamadas.some((c) => c.url.includes('firestore'))).toBe(false);
+  });
+
+  it('a chave vai só no cabeçalho para o Google, nunca na resposta nem na URL', async () => {
+    const { corpo, chamadas } = await chamar({});
+    expect(corpo).not.toContain(CHAVE_FALSA);
+    const gemini = chamadas.find((c) => c.url.includes('generativelanguage'))!;
+    expect(gemini.url).not.toContain(CHAVE_FALSA);
+    expect((gemini.cabecalhos as Record<string, string>)['x-goog-api-key']).toBe(CHAVE_FALSA);
+  });
+
+  it('pedido de ferramenta volta para o app executar', async () => {
+    const { corpo } = await chamar({
+      gemini: { candidates: [{ content: { parts: [{ functionCall: { name: 'proximo_adversario', args: { time: 'Udinese' } } }] } }] },
+    });
+    expect(JSON.parse(corpo)).toEqual({
+      tipo: 'ferramentas',
+      conteudo: { role: 'model', parts: [{ functionCall: { name: 'proximo_adversario', args: { time: 'Udinese' } } }] },
+    });
+  });
+
+  it('cota do Gemini esgotada: 503 com mensagem amigável', async () => {
+    const { res, corpo } = await chamar({ status: 429, gemini: { error: 'quota' } });
+    expect(res.status).toBe(503);
+    expect(JSON.parse(corpo).mensagem).toMatch(/mais tarde/);
+  });
+
+  it('limite por aparelho: 429 sem chamar o Gemini', async () => {
+    const { res, chamadas } = await chamar({ e: env({ LIMITE: { limit: async () => ({ success: false }) } }) });
+    expect(res.status).toBe(429);
+    expect(chamadas).toHaveLength(0);
+  });
+
+  it('pedido inválido: 400 sem detalhes internos', async () => {
+    const { res, corpo } = await chamar({ corpo: '{"categoria":"Master"' });
+    expect(res.status).toBe(400);
+    expect(corpo).not.toMatch(/JSON|stack|Error/);
+  });
+
+  it('sem chave configurada: 503, nunca quebra', async () => {
+    const { res } = await chamar({ e: env({ GEMINI_API_KEY: undefined }) });
+    expect(res.status).toBe(503);
+  });
+});

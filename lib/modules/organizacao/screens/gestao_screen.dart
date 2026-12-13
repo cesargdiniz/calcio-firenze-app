@@ -125,6 +125,18 @@ class GestaoScreen extends StatelessWidget {
                 onTap: () => context.go('/organizacao/gestao/permissoes'),
               ),
           ]),
+          grupo('Trev.ia', [
+            ListTile(
+              selected: _aberta('/organizacao/gestao/ia'),
+              selectedTileColor: AppColors.verdeSuave,
+              selectedColor: AppColors.verde,
+              leading: const Icon(Icons.sports, color: AppColors.verde),
+              title: const Text('Configurações da IA', style: AppTextStyles.rotulo),
+              subtitle: const Text('Instruções e documentos que a Trev.ia lê', style: AppTextStyles.pequeno),
+              trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.dica),
+              onTap: () => context.go('/organizacao/gestao/ia'),
+            ),
+          ]),
           grupo('Histórico', [
             item('Campeões', rota: '/organizacao/gestao/campeoes'),
           ]),

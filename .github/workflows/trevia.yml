@@ -1,0 +1,76 @@
+name: Trev.ia (publicar)
+
+# Publica o Worker da Trev.ia no Cloudflare quando o código dele muda no main.
+#
+# Segredos usados (GitHub › Settings › Secrets and variables › Actions):
+#   CLOUDFLARE_API_TOKEN   token com o modelo "Edit Cloudflare Workers"
+#   CLOUDFLARE_ACCOUNT_ID  ID da conta Cloudflare
+#   GEMINI_API_KEY         chave do Google AI Studio, de um projeto SEM cobrança
+# Nenhum deles aparece no log: o GitHub mascara, e a chave do Gemini é
+# entregue ao Cloudflare pela entrada padrão, nunca como argumento.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'trevia/**'
+      - '.github/workflows/trevia.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trevia-publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Testar e publicar
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: trevia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: trevia/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Conferir segredos (sem mostrar valores)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          faltam=""
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || faltam="$faltam CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || faltam="$faltam CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$GEMINI_API_KEY" ] || faltam="$faltam GEMINI_API_KEY"
+          if [ -n "$faltam" ]; then
+            echo "::error::Cadastre no GitHub os segredos:$faltam"
+            exit 1
+          fi
+
+      - name: Publicar o Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy
+
+      - name: Gravar a chave do Gemini no Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: printf '%s' "$GEMINI_API_KEY" | npx wrangler secret put GEMINI_API_KEY
+
+      - name: Endereço publicado
+        run: echo "Trev.ia no ar em https://calcio-trevia.<subdominio>.workers.dev (veja no painel do Cloudflare)."

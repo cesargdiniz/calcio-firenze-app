@@ -24,3 +24,8 @@ key.properties
 # Capturas geradas pela galeria de telas
 test/galeria/telas/
 functions/node_modules/
+
+# Trevia (Cloudflare Worker): dependências e segredos locais
+trevia/node_modules/
+trevia/.wrangler/
+trevia/.dev.vars

@@ -6,7 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'data/trevia/http_trevia_repository.dart';
 import 'data/firebase/app_check.dart';
+import 'data/firebase/firestore_configuracao_ia_repository.dart';
 import 'data/firebase/firestore_calendario_repository.dart';
 import 'data/firebase/firestore_campeoes_repository.dart';
 import 'data/firebase/firestore_sumula_ao_vivo_repository.dart';
@@ -68,6 +70,8 @@ Future<void> main() async {
       campeoes: FirestoreCampeoesRepository(db),
       calendario: FirestoreCalendarioRepository(db),
       aoVivo: FirestoreSumulaAoVivoRepository(db),
+      trevia: HttpTreviaRepository(),
+      configuracaoIa: FirestoreConfiguracaoIaRepository(db),
       initialLocation: inicio,
     ),
   );
