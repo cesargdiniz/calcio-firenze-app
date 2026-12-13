@@ -9,7 +9,10 @@ import '../../domain/repositories/trevia_repository.dart';
 
 /// Endereço público do Worker da Trev.ia (não é segredo: o app inteiro o usa).
 /// Vazio, o botão da Trev.ia não aparece.
-const enderecoTrevia = String.fromEnvironment('TREVIA_URL', defaultValue: '');
+const enderecoTrevia = String.fromEnvironment(
+  'TREVIA_URL',
+  defaultValue: 'https://calcio-trevia.cesargdiniz.workers.dev',
+);
 
 /// Fala com o Worker da Trev.ia. Leva só a conversa e o atestado do App Check;
 /// nenhuma chave fica no app.
