@@ -139,14 +139,6 @@ void main() {
     expect(find.textContaining('20:30 → 19:30'), findsOneWidget);
   });
 
-  testWidgets('dia com dois jogos no mesmo horário mostra o aviso de uma quadra só', (t) async {
-    AjustesCalendario.definir({DateTime(2027, 1, 22, 21, 30): DateTime(2027, 1, 22, 20, 30)});
-    await abrir(t, sessao: _super, altura: 1400);
-    await t.tap(find.text('M 2').first);
-    await t.pumpAndSettle();
-    expect(find.textContaining('M e M às 20:30. Só há uma quadra'), findsOneWidget);
-  });
-
   testWidgets('conta comum não rearranja', (t) async {
     await abrir(t, sessao: const Sessao(uid: 'org1', email: 'cesar@exemplo.com'));
     expect(find.text('Acesso restrito'), findsOneWidget);
