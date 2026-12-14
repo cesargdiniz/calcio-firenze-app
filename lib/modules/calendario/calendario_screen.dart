@@ -731,9 +731,8 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
           : null,
       titulo: widget.editavel ? 'Rearranjar calendário' : 'Calendário completo',
       subtitulo: widget.editavel
-          ? 'Arraste uma etiqueta (ex.: M 2) para outro dia: os jogos dela vão juntos, nos '
-                'horários livres do dia. Toque num dia para mudar o horário de um jogo. Vale para '
-                'todas as categorias e a Copa.'
+          ? 'Arraste uma etiqueta (ex.: M 2) para outro dia, ou toque no dia para mudar '
+                'horários. Vale para todas as categorias e a Copa.'
           : 'Todas as categorias e a Copa · temporada $_ano',
       acao: Wrap(
         spacing: AppSpacing.sm,
