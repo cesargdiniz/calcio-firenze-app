@@ -115,6 +115,38 @@ void main() {
     });
   });
 
+  testWidgets('mudar só o horário: ocupado fica riscado e não salva; livre salva', (t) async {
+    await abrir(t, sessao: _super, altura: 1400);
+    // Sexta 22/01: M às 20:30 e 21:30.
+    await t.tap(find.text('M 2').first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Horário').first);
+    await t.pumpAndSettle();
+    expect(find.textContaining('Horário · '), findsOneWidget);
+
+    // 21:30 já é do outro jogo: escolher não deixa salvar.
+    await t.tap(find.text('21:30'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Só há uma quadra'), findsOneWidget);
+    final salvar = find.widgetWithText(FilledButton, 'Salvar 21:30');
+    expect(t.widget<FilledButton>(salvar).onPressed, isNull);
+
+    await t.tap(find.text('19:30'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Salvar 19:30'));
+    await t.pumpAndSettle();
+    expect(AjustesCalendario.atual, {DateTime(2027, 1, 22, 20, 30): DateTime(2027, 1, 22, 19, 30)});
+    expect(find.textContaining('20:30 → 19:30'), findsOneWidget);
+  });
+
+  testWidgets('dia com dois jogos no mesmo horário mostra o aviso de uma quadra só', (t) async {
+    AjustesCalendario.definir({DateTime(2027, 1, 22, 21, 30): DateTime(2027, 1, 22, 20, 30)});
+    await abrir(t, sessao: _super, altura: 1400);
+    await t.tap(find.text('M 2').first);
+    await t.pumpAndSettle();
+    expect(find.textContaining('M e M às 20:30. Só há uma quadra'), findsOneWidget);
+  });
+
   testWidgets('conta comum não rearranja', (t) async {
     await abrir(t, sessao: const Sessao(uid: 'org1', email: 'cesar@exemplo.com'));
     expect(find.text('Acesso restrito'), findsOneWidget);

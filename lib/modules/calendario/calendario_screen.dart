@@ -406,6 +406,29 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (_conflitos(jogos) case final c? when c.isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.vermelhoSuave,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, size: 18, color: AppColors.vermelho),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          '$c Só há uma quadra: mude o horário de um deles.',
+                          style: AppTextStyles.pequeno.copyWith(color: AppColors.vermelho),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               for (final j in jogos)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
@@ -420,6 +443,10 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
                               : j.etapa,
                           style: AppTextStyles.corpo,
                         ),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(c, _MudarHorario(j)),
+                        child: const Text('Horário'),
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(c, _Arraste(j.competicao, dia, [j])),
@@ -440,7 +467,8 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
                   ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Mover: depois toque no dia de destino (no celular é mais fácil que arrastar).',
+                'Horário: muda a hora no mesmo dia. Mover: depois toque no dia de destino '
+                '(no celular é mais fácil que arrastar).',
                 style: AppTextStyles.pequeno,
               ),
               if (jogos.length > 1) ...[
@@ -469,6 +497,8 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
     if (!mounted) return;
     if (escolha case final _Arraste a) {
       _escolherParaLevar(a);
+    } else if (escolha case _MudarHorario(:final jogo)) {
+      await _mudarHorario(dia, jogo, jogos);
     } else if (escolha == true) {
       setState(() => separado ? _desmembrados.remove(dia) : _desmembrados.add(dia));
     }
@@ -560,15 +590,60 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
   void _filtrar(Competicao? c) =>
       widget.editavel ? setState(() => _filtroEdicao = c) : widget.onFiltro(c);
 
-  /// Leva os jogos de uma etiqueta para [destino], depois dos que já estão
-  /// lá, e oferece desfazer.
+  /// "SM e L às 19:00." quando dois jogos do dia batem (uma quadra só).
+  static String? _conflitos(List<JogoDoCalendario> jogos) {
+    final l = [for (final j in jogos) if (!j.ehDraft) j]..sort((a, b) => a.inicio.compareTo(b.inicio));
+    final partes = <String>[];
+    for (var k = 1; k < l.length; k++) {
+      if (l[k].inicio.difference(l[k - 1].inicio) < intervaloMinimoEntreJogos) {
+        partes.add(
+          l[k].inicio == l[k - 1].inicio
+              ? '${l[k - 1].competicao.sigla} e ${l[k].competicao.sigla} às ${_hora(l[k].inicio)}.'
+              : '${l[k - 1].competicao.sigla} às ${_hora(l[k - 1].inicio)} e ${l[k].competicao.sigla} às '
+                    '${_hora(l[k].inicio)}, com menos de 1 hora entre eles.',
+        );
+      }
+    }
+    return partes.isEmpty ? null : partes.join(' ');
+  }
+
+  /// Muda só a hora de um jogo, no mesmo dia. Mostra os horários de costume,
+  /// com os ocupados riscados, e "Outro" para qualquer hora.
+  Future<void> _mudarHorario(DateTime dia, JogoDoCalendario jogo, List<JogoDoCalendario> doDia) async {
+    final outros = [for (final j in doDia) if (j != jogo && !j.ehDraft) j.inicio];
+    final novo = await showDialog<DateTime>(
+      context: context,
+      builder: (_) => _EscolherHorario(dia: dia, jogo: jogo, ocupados: outros),
+    );
+    if (novo == null || novo == jogo.inicio || !mounted) return;
+    final repo = context.read<CalendarioRepository>();
+    final aviso = ScaffoldMessenger.of(context);
+    final antes = jogo.inicio;
+    try {
+      await _aplicar(repo, {jogo: novo});
+      aviso
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('${jogo.competicao.sigla} de ${dataCurta(dia)}: ${_hora(antes)} → ${_hora(novo)}.'),
+            action: SnackBarAction(label: 'Desfazer', onPressed: () => _aplicar(repo, {jogo: antes})),
+          ),
+        );
+    } catch (e) {
+      aviso.showSnackBar(SnackBar(content: Text('Não foi possível mudar o horário: $e')));
+    }
+  }
+
+  /// Leva os jogos de uma etiqueta para [destino], sem bater com os que já
+  /// estão lá, e oferece desfazer.
   Future<void> _mover(_Arraste a, DateTime destino) async {
     final repo = context.read<CalendarioRepository>();
     final aviso = ScaffoldMessenger.of(context);
-    final jaNoDia = widget.jogos
-        .where((j) => !j.ehDraft && _mesmoDia(j.inicio, destino) && !a.jogos.contains(j))
-        .length;
-    final novos = horariosNoDia(destino, jaNoDia, a.jogos.length);
+    final ocupados = [
+      for (final j in widget.jogos)
+        if (!j.ehDraft && _mesmoDia(j.inicio, destino) && !a.jogos.contains(j)) j.inicio,
+    ];
+    final novos = horariosNoDia(destino, ocupados, a.jogos.length);
     final antes = {for (final j in a.jogos) j: j.inicio};
     try {
       await _aplicar(repo, {for (final (i, j) in a.jogos.indexed) j: novos[i]});
@@ -1063,4 +1138,105 @@ class _SeloArrastavel extends StatelessWidget {
 }
 
 /// "20:30" (hora do jogo nas etiquetas desmembradas).
+/// Escolha da janela do dia: mudar o horário deste jogo.
+class _MudarHorario {
+  final JogoDoCalendario jogo;
+  const _MudarHorario(this.jogo);
+}
+
+/// Horários de costume do dia (ocupados riscados) e "Outro".
+class _EscolherHorario extends StatefulWidget {
+  final DateTime dia;
+  final JogoDoCalendario jogo;
+  final List<DateTime> ocupados;
+  const _EscolherHorario({required this.dia, required this.jogo, required this.ocupados});
+
+  @override
+  State<_EscolherHorario> createState() => _EscolherHorarioState();
+}
+
+class _EscolherHorarioState extends State<_EscolherHorario> {
+  late DateTime _escolhido = widget.jogo.inicio;
+
+  List<DateTime> get _opcoes {
+    final l = {...horariosDeCostume(widget.dia), widget.jogo.inicio, _escolhido}.toList()..sort();
+    return l;
+  }
+
+  Future<void> _outro() async {
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_escolhido),
+      helpText: 'Horário do jogo',
+      builder: (c, filho) => MediaQuery(
+        data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true),
+        child: filho!,
+      ),
+    );
+    if (t == null) return;
+    final d = widget.dia;
+    setState(() => _escolhido = DateTime(d.year, d.month, d.day, t.hour, t.minute));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final livre = horarioLivre(_escolhido, widget.ocupados);
+    final j = widget.jogo;
+    return AlertDialog(
+      title: Text('Horário · ${dataCurta(widget.dia)}'),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${j.competicao.sigla} · ${j.mandante != null && j.visitante != null ? '${j.etapa} · ${j.mandante!.sigla} x ${j.visitante!.sigla}' : j.etapa}',
+              style: AppTextStyles.corpo,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final h in _opcoes)
+                  ChoiceChip(
+                    label: Text(
+                      _hora(h),
+                      style: horarioLivre(h, widget.ocupados)
+                          ? null
+                          : const TextStyle(decoration: TextDecoration.lineThrough),
+                    ),
+                    selected: h == _escolhido,
+                    onSelected: (_) => setState(() => _escolhido = h),
+                  ),
+                ActionChip(
+                  avatar: const Icon(Icons.schedule_rounded, size: 18),
+                  label: const Text('Outro'),
+                  onPressed: _outro,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              livre
+                  ? 'Riscado: já ocupado por outro jogo do dia (é preciso 1 hora entre os inícios).'
+                  : 'Às ${_hora(_escolhido)} já tem jogo (ou fica a menos de 1 hora de outro). '
+                        'Só há uma quadra: escolha outro horário.',
+              style: AppTextStyles.pequeno.copyWith(color: livre ? null : AppColors.vermelho),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        FilledButton(
+          onPressed: livre ? () => Navigator.pop(context, _escolhido) : null,
+          child: Text('Salvar ${_hora(_escolhido)}'),
+        ),
+      ],
+    );
+  }
+}
+
 String _hora(DateTime h) => '${h.hour.toString().padLeft(2, '0')}:${h.minute.toString().padLeft(2, '0')}';

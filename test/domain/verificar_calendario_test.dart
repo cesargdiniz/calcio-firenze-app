@@ -34,7 +34,7 @@ List<String> _detalhes(List<JogoDoCalendario> jogos) => [
 ];
 
 void main() {
-  test('calendário 2027 cumpre as 8 regras', () {
+  test('calendário 2027 cumpre as regras (inclusive uma quadra só)', () {
     expect(
       [for (final p in verificarCalendario(montarCalendarioGeral(const {}))) p.detalhe],
       isEmpty,
@@ -66,6 +66,21 @@ void main() {
         }
       }
     }
+  });
+
+  test('regra 12: uma quadra só, nada no mesmo horário nem com menos de 1 hora', () {
+    expect(
+      _detalhes([
+        _j(DateTime(2027, 11, 6, 19), Competicao.superMaster, fase: Fase.finalTurno),
+        _j(DateTime(2027, 11, 6, 19), Competicao.livre, fase: Fase.semifinal),
+        _j(DateTime(2027, 11, 5, 20, 30), Competicao.livre, fase: Fase.semifinal),
+        _j(DateTime(2027, 11, 5, 21), Competicao.livre, fase: Fase.semifinal),
+      ]).where((d) => d.startsWith('R12')),
+      [
+        'R12 Sex 05/11: L às 20:30 e L às 21:00 (30 min de intervalo).',
+        'R12 Sáb 06/11: L e SM às 19:00.',
+      ],
+    );
   });
 
   test('regra 1: no máximo duas partidas por dia útil; sábado pode mais', () {

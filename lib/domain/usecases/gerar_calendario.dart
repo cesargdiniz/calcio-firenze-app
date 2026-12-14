@@ -26,7 +26,7 @@ List<DateTime> _dias(List<(int, int, int)> dias) => [
   for (final (m, d, n) in dias) ..._dia(m, d, n),
 ];
 
-/// Horários do Master 2027, ajustados às 8 regras do calendário (ver
+/// Horários do Master 2027, ajustados às regras do calendário (ver
 /// verificar_calendario.dart). Cada turno: 9 rodadas de 5 jogos, quartas (2),
 /// semis (2) e final (1). A chave 0 é a grande final.
 final horariosMaster2027 = <int, List<DateTime>>{
