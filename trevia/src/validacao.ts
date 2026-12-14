@@ -65,6 +65,8 @@ export function resumoValido(v: unknown): string | null {
 }
 
 export interface Pedido {
+  /** Responder aos pedaços (NDJSON), para o texto aparecer enquanto é escrito. */
+  fluxo: boolean;
   /** Ficha pública do campeonato (tabela, jogos, cartões, artilharia). */
   resumo: string | null;
   /** Primeiro nome, time e papel de quem pergunta (opcional). */
@@ -154,5 +156,5 @@ export function validarPedido(bruto: string): Pedido {
   if (conteudos[conteudos.length - 1].role !== 'user') falha('a conversa deve terminar na vez da pessoa');
   if (rodadasDesdeAPergunta(conteudos) > LIMITES.rodadasFerramenta) falha('ferramentas demais');
   const temporada = typeof o.temporada === 'string' && /^[a-z0-9-]{3,40}$/.test(o.temporada) ? o.temporada : null;
-  return { temporada, resumo: resumoValido(o.resumo), quem: quemValido(o.quem), categoria: o.categoria as Pedido['categoria'], perfil: o.perfil as Pedido['perfil'], conteudos };
+  return { temporada, fluxo: o.fluxo === true, resumo: resumoValido(o.resumo), quem: quemValido(o.quem), categoria: o.categoria as Pedido['categoria'], perfil: o.perfil as Pedido['perfil'], conteudos };
 }

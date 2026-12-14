@@ -1,7 +1,7 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWTVerifyGetKey } from 'jose';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { verificarAppCheck } from '../src/appcheck';
-import { criarTratador, type Env } from '../src/index';
+import { criarTratador, reiniciarDisjuntor, type Env } from '../src/index';
 import { limparCacheRegras } from '../src/regras';
 import { limparCacheConfiguracao } from '../src/configuracao';
 import { LIMITES, validarPedido } from '../src/validacao';
@@ -74,14 +74,35 @@ function geminiDevolve(corpo: unknown, status: number | ((url: string) => number
     }
     if (url.includes('docFaqDaOrganizacao')) return new Response('Inscrições vão até 10/01.');
     if (url.includes('docs.google.com')) return new Response('69 - O jogador que receber 3 cartões amarelos cumprirá 1 jogo de suspensão.');
-    return new Response(JSON.stringify(corpo), { status: typeof status === 'function' ? status(url) : status });
+    const st = typeof status === 'function' ? status(url) : status;
+    if (url.includes('streamGenerateContent') && st === 200) {
+      const pedacos = Array.isArray(corpo) ? corpo : [corpo];
+      return new Response(pedacos.map((p) => `data: ${JSON.stringify(p)}\r\n\r\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+    }
+    return new Response(JSON.stringify(corpo), { status: st });
   }) as typeof fetch;
   return { buscar, chamadas };
 }
 
-async function chamar(opcoes: { corpo?: string; tok?: string | null; origem?: string; gemini?: unknown; status?: number | ((url: string) => number); e?: Env }) {
+const registros: Record<string, unknown>[] = [];
+
+async function chamar(opcoes: {
+  corpo?: string;
+  tok?: string | null;
+  origem?: string;
+  gemini?: unknown;
+  status?: number | ((url: string) => number);
+  e?: Env;
+  ctx?: { waitUntil(p: Promise<unknown>): void };
+  agora?: Date;
+}) {
   const g = geminiDevolve(opcoes.gemini ?? { candidates: [{ content: { parts: [{ text: 'A Udinese lidera.' }] } }] }, opcoes.status);
-  const tratar = criarTratador({ buscar: g.buscar, chavesAppCheck: chaves, agora: () => new Date('2026-12-13T12:00:00Z') });
+  const tratar = criarTratador({
+    buscar: g.buscar,
+    chavesAppCheck: chaves,
+    agora: () => opcoes.agora ?? new Date('2026-12-13T12:00:00Z'),
+    registrar: (l) => registros.push(l),
+  });
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   const tok = opcoes.tok === undefined ? await token() : opcoes.tok;
   if (tok) headers['x-firebase-appcheck'] = tok;
@@ -89,9 +110,15 @@ async function chamar(opcoes: { corpo?: string; tok?: string | null; origem?: st
   const res = await tratar(
     new Request('https://trevia.exemplo/v1/conversa', { method: 'POST', headers, body: opcoes.corpo ?? pergunta() }),
     opcoes.e ?? env(),
+    opcoes.ctx,
   );
   return { res, corpo: await res.text(), chamadas: g.chamadas };
 }
+
+beforeEach(() => {
+  reiniciarDisjuntor();
+  registros.length = 0;
+});
 
 describe('App Check', () => {
   it('aceita o token do app do Calcio', async () => {
@@ -243,10 +270,71 @@ describe('POST /v1/conversa', () => {
     expect(ia[1].corpo).toContain('"thoughtSignature":"skip_thought_signature_validator"');
   });
 
+  it('depois de uma recusa, as próximas perguntas vão direto para a reserva', async () => {
+    const e = { ...env(), MODELO_RESERVA: 'reserva-teste' };
+    const status = (url: string) => (url.includes('gemini-teste') ? 503 : 200);
+    await chamar({ e, status });
+    const { chamadas } = await chamar({ e, status });
+    const ia = chamadas.filter((c) => c.url.includes('generativelanguage'));
+    expect(ia).toHaveLength(1);
+    expect(ia[0].url).toContain('reserva-teste');
+    expect(registros.at(-1)).toMatchObject({ modelo: 'reserva-teste', reserva: true, resultado: 'texto' });
+  });
+
   it('sem reserva configurada, a sobrecarga vira aviso amigável', async () => {
     const { res, corpo } = await chamar({ status: 503 });
     expect(res.status).toBe(503);
     expect(JSON.parse(corpo).mensagem).toContain('não conseguiu responder agora');
+  });
+
+  it('com fluxo, manda o texto aos pedaços e a resposta inteira no fim', async () => {
+    const corpo = JSON.stringify({ ...JSON.parse(pergunta('quem lidera?')), fluxo: true });
+    const { res, corpo: saida, chamadas } = await chamar({
+      corpo,
+      gemini: [
+        { candidates: [{ content: { parts: [{ text: 'A Udinese ' }] } }] },
+        { candidates: [{ content: { parts: [{ text: 'pensando', thought: true }] } }] },
+        { candidates: [{ content: { parts: [{ text: 'lidera.' }] } }] },
+      ],
+    });
+    expect(res.headers.get('content-type')).toContain('application/x-ndjson');
+    expect(res.headers.get('server-timing')).toMatch(/appcheck;dur=\d+, contexto;dur=\d+, ia_abrir;dur=\d+/);
+    expect(chamadas.find((c) => c.url.includes('generativelanguage'))!.url).toContain(':streamGenerateContent?alt=sse');
+    expect(saida.trim().split('\n').map((l) => JSON.parse(l))).toEqual([
+      { tipo: 'parcial', texto: 'A Udinese ' },
+      { tipo: 'parcial', texto: 'lidera.' },
+      { tipo: 'texto', texto: 'A Udinese lidera.' },
+    ]);
+  });
+
+  it('com fluxo, chamadas de ferramenta chegam no fim com a assinatura', async () => {
+    const corpo = JSON.stringify({ ...JSON.parse(pergunta('quem é o dirigente da Sampdoria?')), fluxo: true });
+    const { corpo: saida } = await chamar({
+      corpo,
+      gemini: [{ candidates: [{ content: { parts: [{ functionCall: { name: 'elenco', args: { time: 'Sampdoria' } }, thoughtSignature: 'QUJD' }] } }] }],
+    });
+    expect(JSON.parse(saida.trim())).toEqual({
+      tipo: 'ferramentas',
+      conteudo: { role: 'model', parts: [{ functionCall: { name: 'elenco', args: { time: 'Sampdoria' } }, thoughtSignature: 'QUJD' }] },
+    });
+  });
+
+  it('registra só tempos e resultado, nunca a pergunta', async () => {
+    await chamar({ corpo: pergunta('meu segredo é 1234') });
+    const linha = JSON.stringify(registros.at(-1));
+    expect(linha).toContain('"ms"');
+    expect(linha).not.toContain('1234');
+  });
+
+  it('regulamento vencido vale na hora e é atualizado em segundo plano', async () => {
+    const pendentes: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (p: Promise<unknown>) => void pendentes.push(p) };
+    await chamar({ ctx });
+    const { chamadas } = await chamar({ ctx, agora: new Date('2026-12-13T14:00:00Z') });
+    const texto = JSON.parse(chamadas.find((c) => c.url.includes('generativelanguage'))!.corpo!).systemInstruction.parts[0].text;
+    expect(texto).toContain('3 cartões amarelos');
+    expect(pendentes.length).toBeGreaterThan(0);
+    await Promise.all(pendentes);
   });
 
   it('lê as Configurações da IA da temporada com o atestado do app', async () => {

@@ -3,10 +3,11 @@
  *
  * POST /v1/conversa
  *   Cabeçalho X-Firebase-AppCheck: atestado do app (obrigatório).
- *   Corpo: { categoria, perfil, conteudos } no formato do Gemini.
+ *   Corpo: { categoria, perfil, conteudos, fluxo? } no formato do Gemini.
  *   Resposta: { tipo: "texto", texto } ou { tipo: "ferramentas", conteudo }
  *   (o app executa as ferramentas com os próprios dados e chama de novo) ou
- *   { tipo: "erro", mensagem }.
+ *   { tipo: "erro", mensagem }. Com fluxo: true, vem em NDJSON, uma linha por
+ *   pedaço { tipo: "parcial", texto } e, no fim, uma das respostas acima.
  *
  * Segurança: a única credencial é GEMINI_API_KEY (secret do Cloudflare, de um
  * projeto Google sem cobrança). O Worker não lê nem grava o Firestore.
@@ -14,7 +15,7 @@
 import type { JWTVerifyGetKey } from 'jose';
 import { verificarAppCheck } from './appcheck';
 import { FERRAMENTAS } from './ferramentas';
-import { perguntarAoGemini } from './gemini';
+import { abrirGemini, lerFluxo, lerResposta, type MotivoErro, type RespostaGemini } from './gemini';
 import { instrucoes } from './instrucoes';
 import { lerConfiguracao } from './configuracao';
 import { textoDasRegras } from './regras';
@@ -46,6 +47,24 @@ export interface Dependencias {
   buscar: typeof fetch;
   chavesAppCheck?: JWTVerifyGetKey;
   agora: () => Date;
+  /** Registro de tempos (console.log no Cloudflare). */
+  registrar?: (linha: Record<string, unknown>) => void;
+}
+
+/** Contexto de execução do Cloudflare (só o que usamos). */
+export interface Execucao {
+  waitUntil(p: Promise<unknown>): void;
+}
+
+/**
+ * Quando o modelo principal recusa (sobrecarga ou cota), as perguntas vão
+ * direto para a reserva por alguns minutos, sem perder tempo tentando de novo.
+ */
+const PAUSA_DO_PRINCIPAL = 5 * 60 * 1000;
+let principalEvitadoAte = 0;
+
+export function reiniciarDisjuntor(): void {
+  principalEvitadoAte = 0;
 }
 
 const MENSAGENS = {
@@ -65,6 +84,7 @@ function cabecalhosCors(origem: string | null, env: Env): Record<string, string>
     'access-control-allow-methods': 'POST, OPTIONS',
     'access-control-allow-headers': 'content-type, x-firebase-appcheck',
     'access-control-max-age': '86400',
+    'access-control-expose-headers': 'server-timing',
     vary: 'Origin',
   };
 }
@@ -94,7 +114,8 @@ function hoje(d: Date): string {
 }
 
 export function criarTratador(deps: Dependencias) {
-  return async function tratar(req: Request, env: Env): Promise<Response> {
+  return async function tratar(req: Request, env: Env, ctx?: Execucao): Promise<Response> {
+    const inicio = Date.now();
     const url = new URL(req.url);
     const origem = req.headers.get('origin');
     const cors = cabecalhosCors(origem, env);
@@ -114,6 +135,7 @@ export function criarTratador(deps: Dependencias) {
       deps.chavesAppCheck,
     );
     if (!app) return json({ tipo: 'erro', mensagem: MENSAGENS.appCheck }, 401, cors);
+    const tAppCheck = Date.now();
 
     if (env.LIMITE) {
       const quem = req.headers.get('cf-connecting-ip') ?? 'desconhecido';
@@ -132,52 +154,122 @@ export function criarTratador(deps: Dependencias) {
     if (!env.GEMINI_API_KEY) return json({ tipo: 'erro', mensagem: MENSAGENS.indisponivel }, 503, cors);
 
     const agora = deps.agora();
-    const regulamento =
-      pedido.categoria === 'Master' ? await textoDasRegras(env.DOC_REGRAS_MASTER, agora.getTime(), deps.buscar) : null;
-    const configuracao = pedido.temporada
-      ? await lerConfiguracao({
-          projetoId: env.FIREBASE_PROJECT_ID,
-          temporada: pedido.temporada,
-          atestado: atestado!,
-          agora: agora.getTime(),
-          buscar: deps.buscar,
-        })
-      : null;
+    const segundoPlano = ctx ? (p: Promise<unknown>) => ctx.waitUntil(p) : undefined;
+    // Regulamento e Configurações da IA ao mesmo tempo.
+    const [regulamento, configuracao] = await Promise.all([
+      pedido.categoria === 'Master'
+        ? textoDasRegras(env.DOC_REGRAS_MASTER, agora.getTime(), deps.buscar, segundoPlano)
+        : Promise.resolve(null),
+      pedido.temporada
+        ? lerConfiguracao({
+            projetoId: env.FIREBASE_PROJECT_ID,
+            temporada: pedido.temporada,
+            atestado: atestado!,
+            agora: agora.getTime(),
+            buscar: deps.buscar,
+            emSegundoPlano: segundoPlano,
+          })
+        : Promise.resolve(null),
+    ]);
+    const tContexto = Date.now();
 
     const textoInstrucoes = instrucoes({ categoria: pedido.categoria, perfil: pedido.perfil, quem: pedido.quem, resumo: pedido.resumo, hoje: hoje(agora), regulamento, configuracao });
-    // O nível gratuito às vezes responde "alta demanda" (503). Aí tenta o
-    // modelo reserva, que tem cota própria. As assinaturas de raciocínio são de
-    // cada modelo: na reserva vão trocadas pelo valor neutro aceito pelo Google.
+    // O nível gratuito às vezes responde "alta demanda" (503). Aí usa o modelo
+    // reserva, que tem cota própria. As assinaturas de raciocínio são de cada
+    // modelo: na reserva vão trocadas pelo valor neutro aceito pelo Google.
+    const reserva = env.MODELO_RESERVA ? { modelo: env.MODELO_RESERVA, conteudos: semAssinaturas(pedido.conteudos) } : null;
     const tentativas = [
-      { modelo: env.MODELO, conteudos: pedido.conteudos },
-      ...(env.MODELO_RESERVA ? [{ modelo: env.MODELO_RESERVA, conteudos: semAssinaturas(pedido.conteudos) }] : []),
+      ...(Date.now() >= principalEvitadoAte || !reserva ? [{ modelo: env.MODELO, conteudos: pedido.conteudos, principal: true }] : []),
+      ...(reserva ? [{ ...reserva, principal: false }] : []),
     ];
-    let r: Awaited<ReturnType<typeof perguntarAoGemini>> = { tipo: 'erro', motivo: 'indisponivel' };
+    let aberta: Response | null = null;
+    let modelo = '';
+    let motivo: MotivoErro = 'indisponivel';
     for (const t of tentativas) {
-      r = await perguntarAoGemini({
-        chave: env.GEMINI_API_KEY,
-        modelo: t.modelo,
-        instrucoes: textoInstrucoes,
-        conteudos: t.conteudos,
-        ferramentas: FERRAMENTAS,
-        buscar: deps.buscar,
+      const a = await abrirGemini(
+        { chave: env.GEMINI_API_KEY, modelo: t.modelo, instrucoes: textoInstrucoes, conteudos: t.conteudos, ferramentas: FERRAMENTAS, buscar: deps.buscar },
+        pedido.fluxo,
+      );
+      if (a.tipo === 'aberta') {
+        aberta = a.resposta;
+        modelo = t.modelo;
+        break;
+      }
+      motivo = a.motivo;
+      if (t.principal && reserva) principalEvitadoAte = Date.now() + PAUSA_DO_PRINCIPAL;
+    }
+    const tIa = Date.now();
+    const tempos = { appcheck: tAppCheck - inicio, contexto: tContexto - tAppCheck, ia_abrir: tIa - tContexto };
+    const serverTiming = Object.entries(tempos)
+      .map(([k, v]) => `${k};dur=${v}`)
+      .join(', ');
+    const registrar = (resultado: string) =>
+      (deps.registrar ?? ((l) => console.log(JSON.stringify(l))))({
+        trevia: 1,
+        modelo: modelo || 'nenhum',
+        reserva: !!modelo && modelo !== env.MODELO,
+        fluxo: pedido.fluxo,
+        resultado,
+        ms: { ...tempos, total: Date.now() - inicio },
       });
-      if (r.tipo !== 'erro' || r.motivo === 'bloqueado') break;
+
+    const final = (r: RespostaGemini) =>
+      r.tipo === 'texto'
+        ? { tipo: 'texto', texto: r.texto }
+        : r.tipo === 'ferramentas'
+          ? { tipo: 'ferramentas', conteudo: r.conteudo }
+          : { tipo: 'erro', mensagem: MENSAGENS[r.motivo] };
+
+    if (!aberta) {
+      registrar(`erro:${motivo}`);
+      return comTempos(json({ tipo: 'erro', mensagem: MENSAGENS[motivo] }, 503, cors), serverTiming);
     }
 
-    switch (r.tipo) {
-      case 'texto':
-        return json({ tipo: 'texto', texto: r.texto }, 200, cors);
-      case 'ferramentas':
-        return json({ tipo: 'ferramentas', conteudo: r.conteudo }, 200, cors);
-      case 'erro':
-        return json({ tipo: 'erro', mensagem: MENSAGENS[r.motivo] }, r.motivo === 'bloqueado' ? 200 : 503, cors);
+    if (!pedido.fluxo) {
+      const r = await lerResposta(aberta);
+      registrar(r.tipo === 'erro' ? `erro:${r.motivo}` : r.tipo);
+      const status = r.tipo === 'erro' && r.motivo !== 'bloqueado' ? 503 : 200;
+      return comTempos(json(final(r), status, cors), serverTiming);
     }
+
+    // Fluxo: uma linha JSON por pedaço de texto e, no fim, a resposta inteira.
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+    const escritor = writable.getWriter();
+    const codificador = new TextEncoder();
+    const escrever = (o: unknown) => escritor.write(codificador.encode(JSON.stringify(o) + '\n'));
+    const resposta = aberta;
+    const bombear = (async () => {
+      try {
+        const r = await lerFluxo(resposta, (pedaco) => escrever({ tipo: 'parcial', texto: pedaco }));
+        await escrever(final(r));
+        registrar(r.tipo === 'erro' ? `erro:${r.motivo}` : r.tipo);
+      } catch {
+        registrar('erro:fluxo');
+      } finally {
+        await escritor.close().catch(() => {});
+      }
+    })();
+    ctx?.waitUntil(bombear);
+    return new Response(readable, {
+      status: 200,
+      headers: {
+        'content-type': 'application/x-ndjson; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+        'server-timing': serverTiming,
+        ...cors,
+      },
+    });
   };
+}
+
+function comTempos(r: Response, serverTiming: string): Response {
+  r.headers.set('server-timing', serverTiming);
+  return r;
 }
 
 const tratar = criarTratador({ buscar: (...a) => fetch(...a), agora: () => new Date() });
 
 export default {
-  fetch: (req: Request, env: Env) => tratar(req, env),
+  fetch: (req: Request, env: Env, ctx: Execucao) => tratar(req, env, ctx),
 };

@@ -55,7 +55,8 @@ abstract interface class TreviaRepository {
   bool get disponivel;
 
   /// [conteudos] no formato do Gemini: `{role, parts}`. [resumo] é a ficha
-  /// pública do campeonato ([FerramentasTrevia.resumo]).
+  /// pública do campeonato ([FerramentasTrevia.resumo]). Com [aoParcial], o texto
+  /// chega aos pedaços enquanto a IA escreve (o callback recebe o texto todo até ali).
   Future<RespostaTrevia> enviar({
     required String temporada,
     required String categoria,
@@ -63,6 +64,7 @@ abstract interface class TreviaRepository {
     required List<Map<String, Object?>> conteudos,
     QuemPergunta? quem,
     String? resumo,
+    void Function(String textoAteAgora)? aoParcial,
   });
 }
 
@@ -81,5 +83,6 @@ class TreviaDesligado implements TreviaRepository {
     required List<Map<String, Object?>> conteudos,
     QuemPergunta? quem,
     String? resumo,
+    void Function(String textoAteAgora)? aoParcial,
   }) async => const RespostaErro('A Trev.ia ainda não está disponível.');
 }

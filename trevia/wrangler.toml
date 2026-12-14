@@ -30,3 +30,7 @@ ORIGENS = "https://www.calciofirenze.com.br,https://calciofirenze.com.br,https:/
 name = "LIMITE"
 namespace_id = "1801"
 simple = { limit = 8, period = 60 }
+
+# Registros (tempos de cada etapa, sem texto das perguntas) no painel da Cloudflare.
+[observability]
+enabled = true
