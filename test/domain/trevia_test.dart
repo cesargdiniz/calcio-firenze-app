@@ -252,6 +252,20 @@ void main() {
       expect(r.length, lessThan(60000));
     });
 
+    test('traz o elenco de cada time com técnico e dirigente', () {
+      final r = ferramentas.resumo();
+      expect(r, contains('ELENCOS'));
+      for (final t in painel.times.values) {
+        expect(r, contains('${t.nome}:'));
+      }
+      expect('Dirigente:'.allMatches(r).length, painel.times.length);
+      for (final p in painel.pessoas.where((p) => p.dirigente && p.saiuEm == null)) {
+        expect(r, contains(p.nome));
+        final e = ferramentas.executar('elenco', {'time': painel.times[p.timeId]!.nome}).dados;
+        expect(e['dirigente'], contains(p.nome));
+      }
+    });
+
     test('com o time de quem pergunta, traz o próximo jogo e o adversário', () {
       final time = painel.times[painel.proximosJogos.first.mandanteId]!.nome;
       final r = ferramentas.resumo(timeDeQuemPergunta: time);

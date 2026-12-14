@@ -202,6 +202,25 @@ class FerramentasTrevia {
 
     b
       ..writeln()
+      ..writeln('ELENCOS (por time: técnico, dirigente e jogadores com número e posição):');
+    final porNome = painel.times.values.toList()..sort((a, b) => a.nome.compareTo(b.nome));
+    for (final t in porNome) {
+      final gente = painel.pessoas.where((p) => p.timeId == t.id && p.saiuEm == null).toList()
+        ..sort((a, b) => (a.numero ?? 999).compareTo(b.numero ?? 999));
+      String nomes(Iterable<Pessoa> l) => l.isEmpty ? 'não cadastrado' : l.map((p) => p.nome).join(', ');
+      final jogadores = [
+        for (final p in gente.where((p) => p.funcao.name == 'atleta'))
+          '${p.numero != null ? '${p.numero} ' : ''}${p.nome}${p.goleiro ? ' (goleiro)' : p.posicaoDeLinha != null ? ' (${p.posicaoDeLinha!.rotulo.toLowerCase()})' : ''}',
+      ];
+      b
+        ..writeln('${t.nome}:')
+        ..writeln('  Técnico: ${nomes(gente.where((p) => p.funcao.name == 'tecnico'))}')
+        ..writeln('  Dirigente: ${nomes(gente.where((p) => p.dirigente))}')
+        ..writeln('  Jogadores (${jogadores.length}): ${jogadores.isEmpty ? 'nenhum cadastrado' : jogadores.join('; ')}');
+    }
+
+    b
+      ..writeln()
       ..writeln('ARTILHARIA (gols com autor na súmula; W.O. não conta):${painel.artilharia.isEmpty ? ' ninguém marcou ainda.' : ''}');
     for (final a in painel.artilharia.take(15)) {
       b.writeln('${a.posicao}. ${_nomePessoa(a.pessoaId)} (${_nomeTime(a.timeId)}): ${a.gols} gol(s)');
@@ -449,9 +468,11 @@ class FerramentasTrevia {
             'nome': p.nome,
             if (p.numero != null) 'numero': p.numero,
             if (p.goleiro) 'posicao': 'Goleiro' else if (p.posicaoDeLinha != null) 'posicao': p.posicaoDeLinha!.rotulo,
+            if (p.dirigente) 'tambem_e_dirigente': true,
           },
       ],
       'tecnico': [for (final p in pessoas.where((p) => p.funcao.name == 'tecnico')) p.nome],
+      'dirigente': [for (final p in pessoas.where((p) => p.dirigente)) p.nome],
     };
   }
 
