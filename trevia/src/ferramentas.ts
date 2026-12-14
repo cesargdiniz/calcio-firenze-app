@@ -58,7 +58,7 @@ export const FERRAMENTAS: DeclaracaoFerramenta[] = [
   },
   {
     name: 'elenco',
-    description: 'Elenco de um time: jogadores com número da camisa e posição, e o técnico.',
+    description: 'Elenco de um time: jogadores com número da camisa e posição, o técnico e o dirigente.',
     parameters: { type: 'OBJECT', properties: { time }, required: ['time'] },
   },
   {
