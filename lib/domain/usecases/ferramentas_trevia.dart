@@ -31,6 +31,13 @@ class CartaoProximoJogo {
   });
 }
 
+/// Resposta que o app dá sozinho, sem IA.
+class RespostaRapida {
+  final String texto;
+  final CartaoProximoJogo? cartao;
+  const RespostaRapida(this.texto, {this.cartao});
+}
+
 class ResultadoFerramenta {
   /// Vai para a IA. Só dados públicos do campeonato.
   final Map<String, Object?> dados;
@@ -227,6 +234,56 @@ class FerramentasTrevia {
     }
     return b.toString();
   }
+
+  static const atalhoProximoAdversario = 'Quem é meu próximo adversário?';
+  static const atalhoSuspensos = 'Quem está suspenso?';
+  static const atalhoTabela = 'Como está a tabela?';
+
+  /// Resposta pronta, sem IA, para as sugestões da tela. Nula quando o app não
+  /// tem como responder sozinho (aí a pergunta vai para a IA).
+  RespostaRapida? atalho(String pergunta, {String? timeDeQuemPergunta}) {
+    switch (pergunta) {
+      case atalhoProximoAdversario:
+        final time = _time(timeDeQuemPergunta) ?? eu?.time;
+        if (time == null) return null;
+        final r = _proximoAdversario(time.nome);
+        final d = r.dados;
+        if (d['jogo'] == null) return RespostaRapida('O ${time.nome} não tem próximo jogo marcado ainda.');
+        final jogo = d['jogo']! as Map<String, Object?>;
+        final suspensos = (d['suspensos_adversario']! as List).cast<String>();
+        final pendurados = (d['pendurados_adversario']! as List).cast<String>();
+        final b = StringBuffer(
+          'Seu próximo jogo é contra o ${d['adversario']} (${d['posicao_adversario']}), '
+          '${jogo['rodada'] != null ? 'pela rodada ${jogo['rodada']}, ' : ''}${jogo['quando']}'
+          '${jogo['local'] != null ? ', em ${jogo['local']}' : ''}.',
+        );
+        if (suspensos.isNotEmpty) b.write(' Do lado deles, ${_lista(suspensos)} ${suspensos.length == 1 ? 'está suspenso' : 'estão suspensos'}.');
+        if (pendurados.isNotEmpty) b.write(' Pendurado${pendurados.length == 1 ? '' : 's'}: ${_lista(pendurados)}.');
+        return RespostaRapida(b.toString(), cartao: r.cartao);
+      case atalhoSuspensos:
+        if (painel.suspensos.isEmpty) return const RespostaRapida('Ninguém está suspenso para o próximo jogo.');
+        final b = StringBuffer('Suspensos para o próximo jogo:');
+        for (final x in painel.suspensos) {
+          b.write('\n• ${x.pessoa.nome} (${x.time.nome}): ${x.motivo}${x.retorno != null ? ' · volta ${x.retorno}' : ''}');
+        }
+        if (painel.pendurados.isNotEmpty) {
+          b.write('\n\nPendurados (mais um amarelo e suspende): ${_lista([for (final p in painel.pendurados) '${p.pessoa.nome} (${p.time.nome})'])}.');
+        }
+        return RespostaRapida(b.toString());
+      case atalhoTabela:
+        if (painel.tabela.isEmpty) return null;
+        final b = StringBuffer('Classificação da ${painel.categoria.nome}:');
+        for (final l in painel.tabela) {
+          final sg = l.saldo > 0 ? '+${l.saldo}' : '${l.saldo}';
+          b.write('\n${l.posicao}. ${_nomeTime(l.timeId)}: ${l.pontos} ${l.pontos == 1 ? 'pt' : 'pts'} (${l.jogos} J, saldo $sg)');
+        }
+        return RespostaRapida(b.toString());
+    }
+    return null;
+  }
+
+  static String _lista(List<String> l) =>
+      l.length <= 1 ? l.join() : '${l.sublist(0, l.length - 1).join(', ')} e ${l.last}';
 
   static Map<String, Object?> _naoAchei(String o) => {'erro': 'Não encontrei $o no Calcio Firenze.'};
 

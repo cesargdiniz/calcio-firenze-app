@@ -47,11 +47,26 @@ export async function lerConfiguracao(opcoes: {
   atestado: string;
   agora: number;
   buscar: typeof fetch;
+  /** Com ele, uma configuração vencida vale na hora e é relida em segundo plano. */
+  emSegundoPlano?: (p: Promise<unknown>) => void;
 }): Promise<ConfiguracaoIa | null> {
-  const { projetoId, temporada, atestado, agora, buscar } = opcoes;
+  const { temporada, agora, emSegundoPlano } = opcoes;
   if (!TEMPORADA_VALIDA.test(temporada)) return null;
   const guardada = cache.get(temporada);
   if (guardada && agora - guardada.em < CINCO_MINUTOS) return guardada.config;
+  if (guardada && emSegundoPlano) {
+    cache.set(temporada, { config: guardada.config, em: agora - CINCO_MINUTOS + 30_000 });
+    emSegundoPlano(lerDoFirestore(opcoes, guardada));
+    return guardada.config;
+  }
+  return lerDoFirestore(opcoes, guardada);
+}
+
+async function lerDoFirestore(
+  opcoes: { projetoId: string; temporada: string; atestado: string; agora: number; buscar: typeof fetch },
+  guardada: { config: ConfiguracaoIa } | undefined,
+): Promise<ConfiguracaoIa | null> {
+  const { projetoId, temporada, atestado, agora, buscar } = opcoes;
 
   let campos: Record<string, ValorFirestore> | undefined;
   try {

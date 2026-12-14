@@ -29,11 +29,14 @@ class TreviaFalso implements TreviaRepository {
     required List<Map<String, Object?>> conteudos,
     QuemPergunta? quem,
     String? resumo,
+    void Function(String textoAteAgora)? aoParcial,
   }) async {
     enviados.add([...conteudos]);
     ultimoQuem = quem;
     ultimoResumo = resumo;
-    return respostas.removeAt(0);
+    final r = respostas.removeAt(0);
+    if (r is RespostaTexto && aoParcial != null && r.texto.length > 4) aoParcial(r.texto.substring(0, 4));
+    return r;
   }
 }
 
@@ -197,6 +200,34 @@ void main() {
       expect(cabecalhos, ['token-app-check', 'token-app-check']);
     });
 
+    test('com fluxo, entrega o texto aos pedaços e a resposta final', () async {
+      Map<String, dynamic>? corpo;
+      final repo = HttpTreviaRepository(
+        endereco: 'https://trevia.exemplo',
+        cliente: MockClient((req) async {
+          corpo = jsonDecode(req.body) as Map<String, dynamic>;
+          final linhas = [
+            {'tipo': 'parcial', 'texto': 'A Udinese '},
+            {'tipo': 'parcial', 'texto': 'lidera.'},
+            {'tipo': 'texto', 'texto': 'A Udinese lidera.'},
+          ].map(jsonEncode).join('\n');
+          return http.Response.bytes(utf8.encode('$linhas\n'), 200, headers: {'content-type': 'application/x-ndjson; charset=utf-8'});
+        }),
+        atestado: () async => 'tok',
+      );
+      final parciais = <String>[];
+      final r = await repo.enviar(
+        temporada: 'master-2027',
+        categoria: 'Master',
+        perfil: 'torcedor',
+        conteudos: const [],
+        aoParcial: parciais.add,
+      );
+      expect(corpo?['fluxo'], isTrue);
+      expect(parciais, ['A Udinese ', 'A Udinese lidera.']);
+      expect((r as RespostaTexto).texto, 'A Udinese lidera.');
+    });
+
     test('sem atestado: não envia e explica', () async {
       var chamou = false;
       final repo = HttpTreviaRepository(
@@ -278,6 +309,53 @@ void main() {
       final c = TreviaController(falso);
       await c.perguntar('quem lidera?', ContextoTrevia(categoria: 'Master', perfil: 'torcedor', painel: painel));
       expect(falso.ultimoResumo, contains('TABELA'));
+      await c.close();
+    });
+  });
+
+  group('respostas rápidas (sem IA)', () {
+    test('tabela e suspensos saem do próprio app', () {
+      final t = ferramentas.atalho(FerramentasTrevia.atalhoTabela)!;
+      expect(t.texto, startsWith('Classificação da'));
+      expect(t.texto.split('\n').length, painel.tabela.length + 1);
+      final s = ferramentas.atalho(FerramentasTrevia.atalhoSuspensos)!;
+      expect(s.texto, painel.suspensos.isEmpty ? contains('Ninguém') : contains('Suspensos para o próximo jogo'));
+    });
+
+    test('próximo adversário usa o time de quem pergunta e traz o cartão', () {
+      final p = painel.proximosJogos.first;
+      final time = painel.times[p.mandanteId]!.nome;
+      final r = ferramentas.atalho(FerramentasTrevia.atalhoProximoAdversario, timeDeQuemPergunta: time)!;
+      expect(r.texto, contains('Seu próximo jogo é contra o ${painel.times[p.visitanteId]!.nome}'));
+      expect(r.cartao?.partidaId, p.id);
+      expect(ferramentas.atalho(FerramentasTrevia.atalhoProximoAdversario), isNull);
+      expect(ferramentas.atalho('Qualquer outra coisa?'), isNull);
+    });
+
+    test('sugestão tocada não chama o servidor; pergunta digitada chama', () async {
+      final falso = TreviaFalso([const RespostaTexto('Tabela pela IA.')]);
+      final c = TreviaController(falso);
+      final ctx = ContextoTrevia(categoria: 'Master', perfil: 'torcedor', painel: painel);
+      await c.perguntar(FerramentasTrevia.atalhoTabela, ctx, atalho: true);
+      expect(falso.enviados, isEmpty);
+      expect(c.state.mensagens.last.texto, startsWith('Classificação da'));
+      await c.perguntar(FerramentasTrevia.atalhoTabela, ctx);
+      expect(falso.enviados, hasLength(1));
+      await c.close();
+    });
+
+    test('enquanto a resposta chega, a mensagem vai crescendo', () async {
+      final falso = TreviaFalso([const RespostaTexto('A Udinese lidera.')]);
+      final c = TreviaController(falso);
+      final estados = <EstadoTrevia>[];
+      final sub = c.stream.listen(estados.add);
+      await c.perguntar('quem lidera?', ContextoTrevia(categoria: 'Master', perfil: 'torcedor', painel: painel));
+      await Future<void>.delayed(Duration.zero);
+      final parcial = estados.firstWhere((e) => e.escrevendo);
+      expect(parcial.mensagens.last.texto, 'A Ud');
+      expect(estados.last.escrevendo, isFalse);
+      expect(estados.last.mensagens.last.texto, 'A Udinese lidera.');
+      await sub.cancel();
       await c.close();
     });
   });

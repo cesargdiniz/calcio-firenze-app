@@ -33,7 +33,10 @@ class EstadoTrevia {
   /// O que a Trev.ia está fazendo agora ("consultando a tabela…").
   final String? fazendo;
 
-  const EstadoTrevia({this.mensagens = const [], this.pensando = false, this.fazendo});
+  /// A resposta está chegando aos pedaços (a última mensagem vai crescendo).
+  final bool escrevendo;
+
+  const EstadoTrevia({this.mensagens = const [], this.pensando = false, this.fazendo, this.escrevendo = false});
 }
 
 /// Contexto lido na hora da pergunta: categoria, perfil e dados públicos.
@@ -95,7 +98,10 @@ class TreviaController extends Cubit<EstadoTrevia> {
     'campeoes_anteriores': 'abrindo a galeria de campeões…',
   };
 
-  Future<void> perguntar(String texto, ContextoTrevia contexto) async {
+  /// [atalho]: a pergunta veio de uma sugestão pronta. Se o app souber
+  /// responder sozinho (próximo adversário, suspensos, tabela), responde na
+  /// hora, sem IA.
+  Future<void> perguntar(String texto, ContextoTrevia contexto, {bool atalho = false}) async {
     final pergunta = texto.trim();
     if (pergunta.isEmpty || state.pensando) return;
     final limitada = pergunta.length > 1000 ? pergunta.substring(0, 1000) : pergunta;
@@ -111,6 +117,23 @@ class TreviaController extends Cubit<EstadoTrevia> {
     final ferramentas = contexto.painel == null
         ? null
         : FerramentasTrevia(contexto.painel!, eu: contexto.eu, aoVivo: contexto.aoVivo, campeoes: contexto.campeoes);
+    if (atalho && ferramentas != null) {
+      final rapida = ferramentas.atalho(limitada, timeDeQuemPergunta: contexto.quem?.time);
+      if (rapida != null) {
+        _conteudos.add({
+          'role': 'model',
+          'parts': [
+            {'text': rapida.texto},
+          ],
+        });
+        emit(
+          EstadoTrevia(
+            mensagens: [...mensagens, MensagemTrevia(doTrevia: true, texto: rapida.texto, cartao: rapida.cartao)],
+          ),
+        );
+        return;
+      }
+    }
     final resumo = ferramentas?.resumo(timeDeQuemPergunta: contexto.quem?.time);
 
     CartaoProximoJogo? cartao;
@@ -123,6 +146,16 @@ class TreviaController extends Cubit<EstadoTrevia> {
         quem: contexto.quem,
         resumo: resumo,
         conteudos: List.unmodifiable(_conteudos),
+        aoParcial: (ateAgora) {
+          if (isClosed) return;
+          emit(
+            EstadoTrevia(
+              mensagens: [...mensagens, MensagemTrevia(doTrevia: true, texto: ateAgora, cartao: cartao)],
+              pensando: true,
+              escrevendo: true,
+            ),
+          );
+        },
       );
       if (isClosed) return;
       switch (r) {

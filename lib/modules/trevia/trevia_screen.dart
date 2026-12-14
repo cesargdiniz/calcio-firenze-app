@@ -21,10 +21,11 @@ const apresentacaoTrevia =
     'e posso te ajudar com qualquer dúvida sobre o campeonato. Trago informações do seu próximo '
     'adversário, destaques do time, classificação, cartões e muito mais!';
 
+/// As três primeiras o app responde sozinho, na hora ([FerramentasTrevia.atalho]).
 const _sugestoes = [
-  'Quem é meu próximo adversário?',
-  'Quem está suspenso?',
-  'Como está a tabela?',
+  FerramentasTrevia.atalhoProximoAdversario,
+  FerramentasTrevia.atalhoSuspensos,
+  FerramentasTrevia.atalhoTabela,
   'Quantos amarelos suspendem?',
 ];
 
@@ -119,7 +120,8 @@ class _ConversaTreviaState extends State<ConversaTrevia> {
     final t = (texto ?? _campo.text).trim();
     if (t.isEmpty) return;
     _campo.clear();
-    context.read<TreviaController>().perguntar(t, _contexto());
+    // Sugestão tocada: o app tenta responder sozinho, sem IA.
+    context.read<TreviaController>().perguntar(t, _contexto(), atalho: texto != null);
   }
 
   void _rolarParaOFim() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -166,7 +168,7 @@ class _ConversaTreviaState extends State<ConversaTrevia> {
                       artigos: m.artigos,
                     ),
                   ],
-                  if (estado.pensando) ...[
+                  if (estado.pensando && !estado.escrevendo) ...[
                     const SizedBox(height: AppSpacing.md),
                     _Pensando(estado.fazendo),
                   ],

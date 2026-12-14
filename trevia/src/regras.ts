@@ -12,14 +12,30 @@ export function limparCacheRegras(): void {
   cache.clear();
 }
 
+/**
+ * Com [emSegundoPlano], um texto vencido é devolvido na hora e atualizado em
+ * segundo plano: a pergunta não espera o Google Docs.
+ */
 export async function textoDoDocumento(
   doc: string | undefined,
   agora: number,
   buscar: typeof fetch = fetch,
+  emSegundoPlano?: (p: Promise<unknown>) => void,
 ): Promise<string | null> {
   if (!doc) return null;
   const guardado = cache.get(doc);
   if (guardado && agora - guardado.em < UMA_HORA) return guardado.texto;
+  if (guardado && emSegundoPlano) {
+    // Marca como recente já, para não disparar várias atualizações juntas.
+    cache.set(doc, { texto: guardado.texto, em: agora - UMA_HORA + 60_000 });
+    emSegundoPlano(baixar(doc, agora, buscar, guardado.texto));
+    return guardado.texto;
+  }
+  return baixar(doc, agora, buscar, guardado?.texto);
+}
+
+async function baixar(doc: string, agora: number, buscar: typeof fetch, anterior?: string): Promise<string | null> {
+  const guardado = anterior === undefined ? undefined : { texto: anterior };
   try {
     const r = await buscar(`https://docs.google.com/document/d/${encodeURIComponent(doc)}/export?format=txt`, {
       redirect: 'follow',

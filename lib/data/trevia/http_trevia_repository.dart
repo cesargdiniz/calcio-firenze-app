@@ -39,6 +39,7 @@ class HttpTreviaRepository implements TreviaRepository {
     required List<Map<String, Object?>> conteudos,
     QuemPergunta? quem,
     String? resumo,
+    void Function(String textoAteAgora)? aoParcial,
   }) async {
     if (!disponivel) return const RespostaErro('A Trev.ia ainda não está disponível.');
     String? token;
@@ -53,31 +54,55 @@ class HttpTreviaRepository implements TreviaRepository {
       );
     }
     try {
-      final r = await _cliente
-          .post(
-            Uri.parse('$endereco/v1/conversa'),
-            headers: {'content-type': 'application/json', 'x-firebase-appcheck': token},
-            body: jsonEncode({'temporada': temporada, 'categoria': categoria, 'perfil': perfil,
-              if (quem != null && quem.toJson().isNotEmpty) 'quem': quem.toJson(),
-              if (resumo != null && resumo.isNotEmpty) 'resumo': resumo,
-              'conteudos': conteudos,
-            }),
-          )
-          .timeout(const Duration(seconds: 40));
-      final json = jsonDecode(utf8.decode(r.bodyBytes));
-      if (json is! Map<String, dynamic>) return _falha;
-      return switch (json['tipo']) {
-        'texto' when json['texto'] is String => RespostaTexto(json['texto'] as String),
-        'ferramentas' when json['conteudo'] is Map => _ferramentas(json['conteudo'] as Map<String, dynamic>),
-        'erro' when json['mensagem'] is String => RespostaErro(json['mensagem'] as String),
-        _ => _falha,
-      };
+      final pedido = http.Request('POST', Uri.parse('$endereco/v1/conversa'))
+        ..headers.addAll({'content-type': 'application/json', 'x-firebase-appcheck': token})
+        ..body = jsonEncode({
+          'temporada': temporada,
+          'categoria': categoria,
+          'perfil': perfil,
+          if (aoParcial != null) 'fluxo': true,
+          if (quem != null && quem.toJson().isNotEmpty) 'quem': quem.toJson(),
+          if (resumo != null && resumo.isNotEmpty) 'resumo': resumo,
+          'conteudos': conteudos,
+        });
+      final r = await _cliente.send(pedido).timeout(_espera);
+      final linhas = r.stream.transform(utf8.decoder).transform(const LineSplitter()).timeout(_espera);
+      if (!(r.headers['content-type'] ?? '').contains('ndjson')) {
+        return _interpretar(jsonDecode(await linhas.join('\n')));
+      }
+      // Fluxo: pedaços { tipo: parcial } e, no fim, a resposta inteira.
+      var ateAgora = '';
+      RespostaTrevia? fim;
+      await for (final linha in linhas) {
+        if (linha.trim().isEmpty) continue;
+        final j = jsonDecode(linha);
+        if (j is Map && j['tipo'] == 'parcial' && j['texto'] is String) {
+          ateAgora += j['texto'] as String;
+          aoParcial?.call(ateAgora);
+        } else {
+          fim = _interpretar(j);
+        }
+      }
+      return fim ?? _falha;
     } on TimeoutException {
       return const RespostaErro('A Trev.ia demorou demais para responder. Tente de novo.');
     } catch (e) {
       debugPrint('Trevia: $e');
       return const RespostaErro('Sem conexão com a Trev.ia agora. Confira a internet e tente de novo.');
     }
+  }
+
+  /// Tempo máximo sem receber nada do servidor.
+  static const _espera = Duration(seconds: 40);
+
+  RespostaTrevia _interpretar(Object? json) {
+    if (json is! Map<String, dynamic>) return _falha;
+    return switch (json['tipo']) {
+      'texto' when json['texto'] is String => RespostaTexto(json['texto'] as String),
+      'ferramentas' when json['conteudo'] is Map => _ferramentas(json['conteudo'] as Map<String, dynamic>),
+      'erro' when json['mensagem'] is String => RespostaErro(json['mensagem'] as String),
+      _ => _falha,
+    };
   }
 
   static const _falha = RespostaErro('A Trev.ia não conseguiu responder agora. Tente de novo em instantes.');
