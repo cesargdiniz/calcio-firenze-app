@@ -225,14 +225,44 @@ List<JogoDoCalendario> _daCategoria(Categoria c, DadosCalendario d) {
   return saida;
 }
 
-/// Horários de [quantos] jogos levados para [dia], depois dos [jaNoDia] que
-/// já estão lá: dia de semana às 20:30, 21:30...; sábado a partir das 17h, um
-/// por hora, e jogo único às 19h.
-List<DateTime> horariosNoDia(DateTime dia, int jaNoDia, int quantos) {
+/// Horários de costume de um dia: sábado das 17h às 21h, um por hora; dia de
+/// semana 20:30 e 21:30 (e, se precisar, 19:30 e 22:30).
+List<DateTime> horariosDeCostume(DateTime dia) {
   final d = DateTime(dia.year, dia.month, dia.day);
   if (dia.weekday == DateTime.saturday || dia.weekday == DateTime.sunday) {
-    if (jaNoDia == 0 && quantos == 1) return [d.add(const Duration(hours: 19))];
-    return [for (var i = 0; i < quantos; i++) d.add(Duration(hours: 17 + jaNoDia + i))];
+    return [for (var h = 17; h <= 21; h++) d.add(Duration(hours: h))];
   }
-  return [for (var i = 0; i < quantos; i++) d.add(Duration(hours: 20 + jaNoDia + i, minutes: 30))];
+  return [for (final h in [19, 20, 21, 22]) d.add(Duration(hours: h, minutes: 30))];
+}
+
+/// Intervalo mínimo entre os inícios de dois jogos (uma quadra só).
+const intervaloMinimoEntreJogos = Duration(hours: 1);
+
+/// Se [h] deixa pelo menos 1 hora para todos os [ocupados].
+bool horarioLivre(DateTime h, Iterable<DateTime> ocupados) =>
+    ocupados.every((o) => h.difference(o).abs() >= intervaloMinimoEntreJogos);
+
+/// Horários de [quantos] jogos levados para [dia], sem bater com os
+/// [ocupados] (uma quadra só): dia de semana às 20:30, 21:30...; sábado a
+/// partir das 17h, um por hora, e jogo único às 19h.
+List<DateTime> horariosNoDia(DateTime dia, Iterable<DateTime> ocupados, int quantos) {
+  final d = DateTime(dia.year, dia.month, dia.day);
+  final sabado = dia.weekday == DateTime.saturday || dia.weekday == DateTime.sunday;
+  final tomados = [...ocupados];
+  if (sabado && tomados.isEmpty && quantos == 1) return [d.add(const Duration(hours: 19))];
+  final ordem = sabado
+      ? [for (var h = 17; h <= 23; h++) d.add(Duration(hours: h))]
+      : [for (final h in [20, 21, 19, 22, 23]) d.add(Duration(hours: h, minutes: 30))];
+  final escolhidos = <DateTime>[];
+  for (final h in ordem) {
+    if (escolhidos.length == quantos) break;
+    if (horarioLivre(h, [...tomados, ...escolhidos])) escolhidos.add(h);
+  }
+  // Dia lotado: segue de hora em hora depois do último jogo.
+  var depois = [...tomados, ...escolhidos].fold<DateTime>(d, (a, b) => b.isAfter(a) ? b : a);
+  while (escolhidos.length < quantos) {
+    depois = depois.add(intervaloMinimoEntreJogos);
+    escolhidos.add(depois);
+  }
+  return escolhidos..sort();
 }

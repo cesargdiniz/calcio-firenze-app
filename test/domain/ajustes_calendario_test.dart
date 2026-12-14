@@ -9,16 +9,30 @@ void main() {
   tearDown(() => AjustesCalendario.definir(const {}));
 
   test('horários de um dia: semana às 20:30, sábado a partir das 17h, jogo único às 19h', () {
-    expect(horariosNoDia(DateTime(2027, 1, 25), 0, 2), [
+    expect(horariosNoDia(DateTime(2027, 1, 25), const [], 2), [
       DateTime(2027, 1, 25, 20, 30),
       DateTime(2027, 1, 25, 21, 30),
     ]);
-    expect(horariosNoDia(DateTime(2027, 1, 25), 1, 1), [DateTime(2027, 1, 25, 21, 30)]);
-    expect(horariosNoDia(DateTime(2027, 1, 30), 0, 1), [DateTime(2027, 1, 30, 19)]);
-    expect(horariosNoDia(DateTime(2027, 1, 30), 2, 2), [
+    expect(horariosNoDia(DateTime(2027, 1, 25), [DateTime(2027, 1, 25, 20, 30)], 1), [DateTime(2027, 1, 25, 21, 30)]);
+    expect(horariosNoDia(DateTime(2027, 1, 30), const [], 1), [DateTime(2027, 1, 30, 19)]);
+    expect(horariosNoDia(DateTime(2027, 1, 30), [DateTime(2027, 1, 30, 17), DateTime(2027, 1, 30, 18)], 2), [
       DateTime(2027, 1, 30, 19),
       DateTime(2027, 1, 30, 20),
     ]);
+  });
+
+  test('uma quadra só: o jogo levado nunca cai num horário ocupado', () {
+    // Sábado com a final às 19h: dois jogos levados vão para 17h e 18h.
+    final sab = DateTime(2027, 11, 6);
+    expect(horariosNoDia(sab, [DateTime(2027, 11, 6, 19)], 2), [DateTime(2027, 11, 6, 17), DateTime(2027, 11, 6, 18)]);
+    expect(horariosNoDia(sab, [DateTime(2027, 11, 6, 19)], 1), [DateTime(2027, 11, 6, 17)]);
+    // Dia de semana com 21:30 ocupado: 20:30.
+    expect(horariosNoDia(DateTime(2027, 11, 5), [DateTime(2027, 11, 5, 21, 30)], 1), [DateTime(2027, 11, 5, 20, 30)]);
+    // Sábado lotado: segue depois do último.
+    final cheio = [for (var h = 17; h <= 23; h++) DateTime(2027, 11, 6, h)];
+    expect(horariosNoDia(sab, cheio, 1), [DateTime(2027, 11, 7)]);
+    expect(horarioLivre(DateTime(2027, 11, 6, 18, 30), [DateTime(2027, 11, 6, 19)]), isFalse);
+    expect(horarioLivre(DateTime(2027, 11, 6, 18), [DateTime(2027, 11, 6, 19)]), isTrue);
   });
 
   test('sem ajustes, os horários são os do código', () {

@@ -29,6 +29,10 @@ enum RegraCalendario {
   finalDupla(
     'Nada de finais duplas: duas finais (de turno, grande final ou da Copa) nunca no '
     'mesmo dia, porque há jogadores em mais de uma categoria.',
+  ),
+  umaQuadra(
+    'Uma quadra só: dois jogos nunca no mesmo horário, e com pelo menos 1 hora entre os '
+    'inícios.',
   );
 
   final String texto;
@@ -52,6 +56,7 @@ const _semana = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 String _dd(int n) => n.toString().padLeft(2, '0');
 String _data(DateTime d) => '${_semana[d.weekday - 1]} ${_dd(d.day)}/${_dd(d.month)}';
 DateTime _dia(DateTime d) => DateTime(d.year, d.month, d.day);
+String _hora(DateTime d) => '${_dd(d.hour)}:${_dd(d.minute)}';
 DateTime _segunda(DateTime d) => _dia(d).subtract(Duration(days: d.weekday - 1));
 
 /// "M2, SM1": jogos de cada competição.
@@ -122,6 +127,27 @@ List<Inconsistencia> verificarCalendario(List<JogoDoCalendario> eventos) {
       saida.add(
         Inconsistencia(RegraCalendario.semDomingo, '${_data(dia)}: ${_contagem(doDia)}.', doDia),
       );
+    }
+  }
+
+  // 12: uma quadra só.
+  for (final MapEntry(key: dia, value: doDia) in porDia.entries) {
+    for (var k = 1; k < doDia.length; k++) {
+      final a = doDia[k - 1];
+      final b = doDia[k];
+      final dif = b.inicio.difference(a.inicio);
+      if (dif < intervaloMinimoEntreJogos) {
+        saida.add(
+          Inconsistencia(
+            RegraCalendario.umaQuadra,
+            dif == Duration.zero
+                ? '${_data(dia)}: ${([a.competicao.sigla, b.competicao.sigla]..sort()).join(' e ')} às ${_hora(a.inicio)}.'
+                : '${_data(dia)}: ${a.competicao.sigla} às ${_hora(a.inicio)} e ${b.competicao.sigla} às ${_hora(b.inicio)} '
+                      '(${dif.inMinutes} min de intervalo).',
+            [a, b],
+          ),
+        );
+      }
     }
   }
 
