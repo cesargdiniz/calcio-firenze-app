@@ -47,6 +47,8 @@ export interface Dependencias {
   buscar: typeof fetch;
   chavesAppCheck?: JWTVerifyGetKey;
   agora: () => Date;
+  /** Tempos máximos até o Google começar a responder (testes usam menores). */
+  limitesMs?: { principal: number; ultimo: number };
   /** Registro de tempos (console.log no Cloudflare). */
   registrar?: (linha: Record<string, unknown>) => void;
 }
@@ -189,6 +191,8 @@ export function criarTratador(deps: Dependencias) {
       const a = await abrirGemini(
         { chave: env.GEMINI_API_KEY, modelo: t.modelo, instrucoes: textoInstrucoes, conteudos: t.conteudos, ferramentas: FERRAMENTAS, buscar: deps.buscar },
         pedido.fluxo,
+        // Com reserva, o principal tem pouco tempo: lotado, ele pode segurar o pedido.
+        t.principal && tentativas.length > 1 ? (deps.limitesMs?.principal ?? 6_000) : (deps.limitesMs?.ultimo ?? 25_000),
       );
       if (a.tipo === 'aberta') {
         aberta = a.resposta;

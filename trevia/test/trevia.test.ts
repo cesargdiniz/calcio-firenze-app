@@ -281,6 +281,31 @@ describe('POST /v1/conversa', () => {
     expect(registros.at(-1)).toMatchObject({ modelo: 'reserva-teste', reserva: true, resultado: 'texto' });
   });
 
+  it('principal que segura o pedido é abandonado depressa e a reserva responde', async () => {
+    {
+      const pendurado = criarTratador({
+        limitesMs: { principal: 50, ultimo: 2_000 },
+        chavesAppCheck: chaves,
+        agora: () => new Date('2026-12-13T12:00:00Z'),
+        registrar: () => {},
+        buscar: (async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input);
+          if (url.includes('gemini-teste')) {
+            return new Promise<Response>((_, falhar) => init?.signal?.addEventListener('abort', () => falhar(new Error('abortado'))));
+          }
+          if (url.includes('generativelanguage')) return Response.json({ candidates: [{ content: { parts: [{ text: 'Reserva ok.' }] } }] });
+          return new Response('69 - regra', { status: 200 });
+        }) as typeof fetch,
+      });
+      const tok = await token();
+      const p = pendurado(
+        new Request('https://trevia.exemplo/v1/conversa', { method: 'POST', headers: { 'content-type': 'application/json', 'x-firebase-appcheck': tok }, body: pergunta() }),
+        { ...env(), MODELO_RESERVA: 'reserva-teste' },
+      );
+      expect(JSON.parse(await (await p).text())).toEqual({ tipo: 'texto', texto: 'Reserva ok.' });
+    }
+  });
+
   it('sem reserva configurada, a sobrecarga vira aviso amigável', async () => {
     const { res, corpo } = await chamar({ status: 503 });
     expect(res.status).toBe(503);
