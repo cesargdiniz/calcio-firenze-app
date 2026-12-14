@@ -15,9 +15,9 @@ workers_dev = true
 FIREBASE_PROJECT_NUMBER = "1010799319095"
 FIREBASE_PROJECT_ID = "calcio-firenze"
 # Modelo do Gemini (nível gratuito). Troque aqui se o Google renomear.
-MODELO = "gemini-3.6-flash"
-# Usado quando o principal responde "alta demanda" (503) ou fica sem cota.
-MODELO_RESERVA = "gemini-flash-lite-latest"
+MODELO = "gemini-flash-lite-latest"
+# Usado quando o principal responde "alta demanda" (503), fica sem cota ou demora a começar.
+MODELO_RESERVA = "gemini-3.6-flash"
 # Livro de regras publicado pela Organização (mesmo documento do app).
 DOC_REGRAS_MASTER = "1Oh_7AXFMTNhMYDg1q_4xQ9aHZyg_o9QuEQT9zocV0rE"
 # Instruções e documentos extras: o app grava em temporadas/{t}/ia/config

@@ -310,6 +310,7 @@ describe('POST /v1/conversa', () => {
     const { res, corpo } = await chamar({ status: 503 });
     expect(res.status).toBe(503);
     expect(JSON.parse(corpo).mensagem).toContain('não conseguiu responder agora');
+    expect(JSON.parse(corpo).repetir).toBe(true);
   });
 
   it('com fluxo, manda o texto aos pedaços e a resposta inteira no fim', async () => {
@@ -342,6 +343,16 @@ describe('POST /v1/conversa', () => {
       tipo: 'ferramentas',
       conteudo: { role: 'model', parts: [{ functionCall: { name: 'elenco', args: { time: 'Sampdoria' } }, thoughtSignature: 'QUJD' }] },
     });
+  });
+
+  it('aquecer deixa o regulamento pronto sem chamar a IA', async () => {
+    const g = geminiDevolve({});
+    const tratar = criarTratador({ buscar: g.buscar, chavesAppCheck: chaves, agora: () => new Date('2026-12-13T12:00:00Z') });
+    const res = await tratar(new Request('https://trevia.exemplo/aquecer', { headers: { origin: 'https://www.calciofirenze.com.br' } }), env());
+    expect(res.status).toBe(200);
+    expect(res.headers.get('server-timing')).toMatch(/regulamento;dur=/);
+    expect(g.chamadas.some((c) => c.url.includes('docs.google.com'))).toBe(true);
+    expect(g.chamadas.some((c) => c.url.includes('generativelanguage'))).toBe(false);
   });
 
   it('registra só tempos e resultado, nunca a pergunta', async () => {
