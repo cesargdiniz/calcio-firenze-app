@@ -429,9 +429,10 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
                     ],
                   ),
                 ),
-              for (final j in jogos)
+              for (final (i, j) in jogos.indexed) ...[
+                if (i > 0) const Divider(height: 1, color: AppColors.linha),
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: Row(
                     children: [
                       _Selo(j.competicao, '${j.competicao.sigla} ${_hora(j.inicio)}'),
@@ -444,25 +445,21 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
                           style: AppTextStyles.corpo,
                         ),
                       ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(c, _MudarHorario(j)),
-                        child: const Text('Horário'),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(c, _Arraste(j.competicao, dia, [j])),
-                        child: const Text('Mover'),
-                      ),
+                      _BotaoLinha('Horário', () => Navigator.pop(c, _MudarHorario(j))),
+                      const SizedBox(width: AppSpacing.xs),
+                      _BotaoLinha('Mover', () => Navigator.pop(c, _Arraste(j.competicao, dia, [j]))),
                     ],
                   ),
                 ),
+              ],
               for (final MapEntry(key: comp, value: l) in porComp.entries)
                 if (l.length > 1)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => Navigator.pop(c, _Arraste(comp, dia, l)),
-                      icon: const Icon(Icons.open_with_rounded, size: 18),
-                      label: Text('Mover os ${l.length} jogos ${comp.sigla} juntos'),
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: _BotaoLinha(
+                      'Mover os ${l.length} jogos ${comp.sigla} juntos',
+                      () => Navigator.pop(c, _Arraste(comp, dia, l)),
+                      icone: Icons.open_with_rounded,
                     ),
                   ),
               const SizedBox(height: AppSpacing.md),
@@ -485,12 +482,12 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Fechar')),
           if (jogos.length > 1)
-            FilledButton(
+            OutlinedButton(
               onPressed: () => Navigator.pop(c, true),
               child: Text(separado ? 'Juntar' : 'Desmembrar'),
             ),
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Fechar')),
         ],
       ),
     );
@@ -735,7 +732,8 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
       titulo: widget.editavel ? 'Rearranjar calendário' : 'Calendário completo',
       subtitulo: widget.editavel
           ? 'Arraste uma etiqueta (ex.: M 2) para outro dia: os jogos dela vão juntos, nos '
-                'horários do dia. Vale para todas as categorias e a Copa.'
+                'horários livres do dia. Toque num dia para mudar o horário de um jogo. Vale para '
+                'todas as categorias e a Copa.'
           : 'Todas as categorias e a Copa · temporada $_ano',
       acao: Wrap(
         spacing: AppSpacing.sm,
@@ -1138,6 +1136,32 @@ class _SeloArrastavel extends StatelessWidget {
 }
 
 /// "20:30" (hora do jogo nas etiquetas desmembradas).
+/// Ação de uma linha (Horário, Mover): botão pequeno com contorno.
+class _BotaoLinha extends StatelessWidget {
+  final String rotulo;
+  final VoidCallback onPressed;
+  final IconData? icone;
+  const _BotaoLinha(this.rotulo, this.onPressed, {this.icone});
+
+  static final _estilo = OutlinedButton.styleFrom(
+    visualDensity: VisualDensity.compact,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    minimumSize: const Size(0, 34),
+    side: const BorderSide(color: AppColors.linha),
+    foregroundColor: AppColors.verde,
+  );
+
+  @override
+  Widget build(BuildContext context) => icone == null
+      ? OutlinedButton(style: _estilo, onPressed: onPressed, child: Text(rotulo))
+      : OutlinedButton.icon(
+          style: _estilo,
+          onPressed: onPressed,
+          icon: Icon(icone, size: 18),
+          label: Text(rotulo),
+        );
+}
+
 /// Escolha da janela do dia: mudar o horário deste jogo.
 class _MudarHorario {
   final JogoDoCalendario jogo;
