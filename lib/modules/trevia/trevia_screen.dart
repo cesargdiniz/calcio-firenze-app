@@ -88,6 +88,12 @@ class _ConversaTreviaState extends State<ConversaTrevia> {
   final _rolagem = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    context.read<TreviaController>().aquecer();
+  }
+
+  @override
   void dispose() {
     _campo.dispose();
     _rolagem.dispose();

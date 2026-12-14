@@ -47,6 +47,8 @@ export interface Dependencias {
   buscar: typeof fetch;
   chavesAppCheck?: JWTVerifyGetKey;
   agora: () => Date;
+  /** Tempos máximos até o Google começar a responder (testes usam menores). */
+  limitesMs?: { principal: number; ultimo: number };
   /** Registro de tempos (console.log no Cloudflare). */
   registrar?: (linha: Record<string, unknown>) => void;
 }
@@ -81,7 +83,7 @@ function cabecalhosCors(origem: string | null, env: Env): Record<string, string>
   if (!origem || !permitidas.includes(origem)) return {};
   return {
     'access-control-allow-origin': origem,
-    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
     'access-control-allow-headers': 'content-type, x-firebase-appcheck',
     'access-control-max-age': '86400',
     'access-control-expose-headers': 'server-timing',
@@ -125,6 +127,13 @@ export function criarTratador(deps: Dependencias) {
 
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method === 'GET' && url.pathname === '/saude') return json({ ok: true }, 200, cors);
+    // Aquecimento: o app chama ao abrir a Trev.ia. Deixa o regulamento na
+    // memória e a conexão aberta antes da primeira pergunta. Não chama a IA.
+    if (req.method === 'GET' && url.pathname === '/aquecer') {
+      const t = Date.now();
+      await textoDasRegras(env.DOC_REGRAS_MASTER, deps.agora().getTime(), deps.buscar, ctx ? (p) => ctx.waitUntil(p) : undefined);
+      return comTempos(json({ ok: true }, 200, cors), `regulamento;dur=${Date.now() - t}`);
+    }
     if (req.method !== 'POST' || url.pathname !== '/v1/conversa') return json({ tipo: 'erro', mensagem: MENSAGENS.invalido }, 404, cors);
 
     const atestado = req.headers.get('x-firebase-appcheck');
@@ -189,6 +198,8 @@ export function criarTratador(deps: Dependencias) {
       const a = await abrirGemini(
         { chave: env.GEMINI_API_KEY, modelo: t.modelo, instrucoes: textoInstrucoes, conteudos: t.conteudos, ferramentas: FERRAMENTAS, buscar: deps.buscar },
         pedido.fluxo,
+        // Com reserva, o principal tem pouco tempo: lotado, ele pode segurar o pedido.
+        t.principal && tentativas.length > 1 ? (deps.limitesMs?.principal ?? 6_000) : (deps.limitesMs?.ultimo ?? 25_000),
       );
       if (a.tipo === 'aberta') {
         aberta = a.resposta;
@@ -218,11 +229,11 @@ export function criarTratador(deps: Dependencias) {
         ? { tipo: 'texto', texto: r.texto }
         : r.tipo === 'ferramentas'
           ? { tipo: 'ferramentas', conteudo: r.conteudo }
-          : { tipo: 'erro', mensagem: MENSAGENS[r.motivo] };
+          : { tipo: 'erro', mensagem: MENSAGENS[r.motivo], repetir: r.motivo !== 'bloqueado' };
 
     if (!aberta) {
       registrar(`erro:${motivo}`);
-      return comTempos(json({ tipo: 'erro', mensagem: MENSAGENS[motivo] }, 503, cors), serverTiming);
+      return comTempos(json({ tipo: 'erro', mensagem: MENSAGENS[motivo], repetir: true }, 503, cors), serverTiming);
     }
 
     if (!pedido.fluxo) {
@@ -245,6 +256,7 @@ export function criarTratador(deps: Dependencias) {
         registrar(r.tipo === 'erro' ? `erro:${r.motivo}` : r.tipo);
       } catch {
         registrar('erro:fluxo');
+        await escrever({ tipo: 'erro', mensagem: MENSAGENS.indisponivel, repetir: true }).catch(() => {});
       } finally {
         await escritor.close().catch(() => {});
       }

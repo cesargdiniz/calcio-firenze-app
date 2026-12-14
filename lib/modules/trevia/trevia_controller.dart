@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/campeoes.dart';
@@ -137,27 +139,19 @@ class TreviaController extends Cubit<EstadoTrevia> {
     final resumo = ferramentas?.resumo(timeDeQuemPergunta: contexto.quem?.time);
 
     CartaoProximoJogo? cartao;
+    var repetiu = false;
     for (var rodada = 0; rodada <= _maxRodadas; rodada++) {
       _aparar();
-      final r = await _repositorio.enviar(
-        temporada: contexto.temporada,
-        categoria: contexto.categoria,
-        perfil: contexto.perfil,
-        quem: contexto.quem,
-        resumo: resumo,
-        conteudos: List.unmodifiable(_conteudos),
-        aoParcial: (ateAgora) {
-          if (isClosed) return;
-          emit(
-            EstadoTrevia(
-              mensagens: [...mensagens, MensagemTrevia(doTrevia: true, texto: ateAgora, cartao: cartao)],
-              pensando: true,
-              escrevendo: true,
-            ),
-          );
-        },
-      );
+      var r = await _enviarUmaVez(contexto, resumo, () => cartao, mensagens);
       if (isClosed) return;
+      // Falha passageira: tenta mais uma vez, sem a pessoa perceber.
+      if (r is RespostaErro && r.repetir && !repetiu) {
+        repetiu = true;
+        emit(EstadoTrevia(mensagens: mensagens, pensando: true, fazendo: 'tentando de novo…'));
+        await Future<void>.delayed(_pausaAntesDeRepetir);
+        if (isClosed) return;
+        r = await _enviarUmaVez(contexto, resumo, () => cartao, mensagens);
+      }
       switch (r) {
         case RespostaTexto(:final texto):
           _conteudos.add({
@@ -208,6 +202,35 @@ class TreviaController extends Cubit<EstadoTrevia> {
       ),
     );
   }
+
+  static const _pausaAntesDeRepetir = Duration(milliseconds: 800);
+
+  Future<RespostaTrevia> _enviarUmaVez(
+    ContextoTrevia contexto,
+    String? resumo,
+    CartaoProximoJogo? Function() cartao,
+    List<MensagemTrevia> mensagens,
+  ) => _repositorio.enviar(
+    temporada: contexto.temporada,
+    categoria: contexto.categoria,
+    perfil: contexto.perfil,
+    quem: contexto.quem,
+    resumo: resumo,
+    conteudos: List.unmodifiable(_conteudos),
+    aoParcial: (ateAgora) {
+      if (isClosed) return;
+      emit(
+        EstadoTrevia(
+          mensagens: [...mensagens, MensagemTrevia(doTrevia: true, texto: ateAgora, cartao: cartao())],
+          pensando: true,
+          escrevendo: true,
+        ),
+      );
+    },
+  );
+
+  /// Prepara o servidor quando a conversa abre (não chama a IA).
+  void aquecer() => unawaited(_repositorio.aquecer());
 
   /// Uma pergunta que falhou sai da conversa enviada ao servidor.
   void _desfazerPergunta() {

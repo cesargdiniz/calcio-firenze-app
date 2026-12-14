@@ -281,10 +281,36 @@ describe('POST /v1/conversa', () => {
     expect(registros.at(-1)).toMatchObject({ modelo: 'reserva-teste', reserva: true, resultado: 'texto' });
   });
 
+  it('principal que segura o pedido é abandonado depressa e a reserva responde', async () => {
+    {
+      const pendurado = criarTratador({
+        limitesMs: { principal: 50, ultimo: 2_000 },
+        chavesAppCheck: chaves,
+        agora: () => new Date('2026-12-13T12:00:00Z'),
+        registrar: () => {},
+        buscar: (async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input);
+          if (url.includes('gemini-teste')) {
+            return new Promise<Response>((_, falhar) => init?.signal?.addEventListener('abort', () => falhar(new Error('abortado'))));
+          }
+          if (url.includes('generativelanguage')) return Response.json({ candidates: [{ content: { parts: [{ text: 'Reserva ok.' }] } }] });
+          return new Response('69 - regra', { status: 200 });
+        }) as typeof fetch,
+      });
+      const tok = await token();
+      const p = pendurado(
+        new Request('https://trevia.exemplo/v1/conversa', { method: 'POST', headers: { 'content-type': 'application/json', 'x-firebase-appcheck': tok }, body: pergunta() }),
+        { ...env(), MODELO_RESERVA: 'reserva-teste' },
+      );
+      expect(JSON.parse(await (await p).text())).toEqual({ tipo: 'texto', texto: 'Reserva ok.' });
+    }
+  });
+
   it('sem reserva configurada, a sobrecarga vira aviso amigável', async () => {
     const { res, corpo } = await chamar({ status: 503 });
     expect(res.status).toBe(503);
     expect(JSON.parse(corpo).mensagem).toContain('não conseguiu responder agora');
+    expect(JSON.parse(corpo).repetir).toBe(true);
   });
 
   it('com fluxo, manda o texto aos pedaços e a resposta inteira no fim', async () => {
@@ -317,6 +343,16 @@ describe('POST /v1/conversa', () => {
       tipo: 'ferramentas',
       conteudo: { role: 'model', parts: [{ functionCall: { name: 'elenco', args: { time: 'Sampdoria' } }, thoughtSignature: 'QUJD' }] },
     });
+  });
+
+  it('aquecer deixa o regulamento pronto sem chamar a IA', async () => {
+    const g = geminiDevolve({});
+    const tratar = criarTratador({ buscar: g.buscar, chavesAppCheck: chaves, agora: () => new Date('2026-12-13T12:00:00Z') });
+    const res = await tratar(new Request('https://trevia.exemplo/aquecer', { headers: { origin: 'https://www.calciofirenze.com.br' } }), env());
+    expect(res.status).toBe(200);
+    expect(res.headers.get('server-timing')).toMatch(/regulamento;dur=/);
+    expect(g.chamadas.some((c) => c.url.includes('docs.google.com'))).toBe(true);
+    expect(g.chamadas.some((c) => c.url.includes('generativelanguage'))).toBe(false);
   });
 
   it('registra só tempos e resultado, nunca a pergunta', async () => {

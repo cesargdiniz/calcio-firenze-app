@@ -47,12 +47,19 @@ final class QuemPergunta {
 
 final class RespostaErro extends RespostaTrevia {
   final String mensagem;
-  const RespostaErro(this.mensagem);
+
+  /// Falha passageira (sobrecarga, demora, rede): vale tentar de novo.
+  final bool repetir;
+  const RespostaErro(this.mensagem, {this.repetir = false});
 }
 
 abstract interface class TreviaRepository {
   /// Falso quando o app foi publicado sem o endereço da Trev.ia.
   bool get disponivel;
+
+  /// Avisa o servidor de que uma conversa vai começar (deixa tudo pronto).
+  /// Não chama a IA e nunca falha.
+  Future<void> aquecer();
 
   /// [conteudos] no formato do Gemini: `{role, parts}`. [resumo] é a ficha
   /// pública do campeonato ([FerramentasTrevia.resumo]). Com [aoParcial], o texto
@@ -74,6 +81,9 @@ class TreviaDesligado implements TreviaRepository {
 
   @override
   bool get disponivel => false;
+
+  @override
+  Future<void> aquecer() async {}
 
   @override
   Future<RespostaTrevia> enviar({

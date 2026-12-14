@@ -32,6 +32,16 @@ class HttpTreviaRepository implements TreviaRepository {
   bool get disponivel => endereco.isNotEmpty;
 
   @override
+  Future<void> aquecer() async {
+    if (!disponivel) return;
+    try {
+      await _cliente.get(Uri.parse('$endereco/aquecer')).timeout(const Duration(seconds: 10));
+    } catch (_) {
+      // Só preparação: se falhar, a pergunta segue normalmente.
+    }
+  }
+
+  @override
   Future<RespostaTrevia> enviar({
     required String temporada,
     required String categoria,
@@ -68,7 +78,11 @@ class HttpTreviaRepository implements TreviaRepository {
       final r = await _cliente.send(pedido).timeout(_espera);
       final linhas = r.stream.transform(utf8.decoder).transform(const LineSplitter()).timeout(_espera);
       if (!(r.headers['content-type'] ?? '').contains('ndjson')) {
-        return _interpretar(jsonDecode(await linhas.join('\n')));
+        final resposta = _interpretar(jsonDecode(await linhas.join('\n')));
+        if (resposta is RespostaErro && r.statusCode == 503 && !resposta.repetir) {
+          return RespostaErro(resposta.mensagem, repetir: true);
+        }
+        return resposta;
       }
       // Fluxo: pedaços { tipo: parcial } e, no fim, a resposta inteira.
       var ateAgora = '';
@@ -85,10 +99,10 @@ class HttpTreviaRepository implements TreviaRepository {
       }
       return fim ?? _falha;
     } on TimeoutException {
-      return const RespostaErro('A Trev.ia demorou demais para responder. Tente de novo.');
+      return const RespostaErro('A Trev.ia demorou demais para responder. Tente de novo.', repetir: true);
     } catch (e) {
       debugPrint('Trevia: $e');
-      return const RespostaErro('Sem conexão com a Trev.ia agora. Confira a internet e tente de novo.');
+      return const RespostaErro('Sem conexão com a Trev.ia agora. Confira a internet e tente de novo.', repetir: true);
     }
   }
 
@@ -100,12 +114,12 @@ class HttpTreviaRepository implements TreviaRepository {
     return switch (json['tipo']) {
       'texto' when json['texto'] is String => RespostaTexto(json['texto'] as String),
       'ferramentas' when json['conteudo'] is Map => _ferramentas(json['conteudo'] as Map<String, dynamic>),
-      'erro' when json['mensagem'] is String => RespostaErro(json['mensagem'] as String),
+      'erro' when json['mensagem'] is String => RespostaErro(json['mensagem'] as String, repetir: json['repetir'] == true),
       _ => _falha,
     };
   }
 
-  static const _falha = RespostaErro('A Trev.ia não conseguiu responder agora. Tente de novo em instantes.');
+  static const _falha = RespostaErro('A Trev.ia não conseguiu responder agora. Tente de novo em instantes.', repetir: true);
 
   RespostaTrevia _ferramentas(Map<String, dynamic> conteudo) {
     final partes = conteudo['parts'];

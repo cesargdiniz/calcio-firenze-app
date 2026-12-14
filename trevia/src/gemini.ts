@@ -25,15 +25,20 @@ export interface OpcoesGemini {
 export async function abrirGemini(
   opcoes: OpcoesGemini,
   fluxo: boolean,
+  /** Tempo máximo até o Google começar a responder. Sobrecarregado, ele às vezes segura o pedido ~40 s antes de recusar. */
+  limiteMs = 25_000,
 ): Promise<{ tipo: 'aberta'; resposta: Response } | { tipo: 'erro'; motivo: MotivoErro }> {
   const buscar = opcoes.buscar ?? fetch;
   const metodo = fluxo ? 'streamGenerateContent?alt=sse' : 'generateContent';
+  const controle = new AbortController();
+  const relogio = setTimeout(() => controle.abort(), limiteMs);
   let r: Response;
   try {
     r = await buscar(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(opcoes.modelo)}:${metodo}`,
       {
         method: 'POST',
+        signal: controle.signal,
         headers: { 'content-type': 'application/json', 'x-goog-api-key': opcoes.chave },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: opcoes.instrucoes }] },
@@ -50,6 +55,8 @@ export async function abrirGemini(
     );
   } catch {
     return { tipo: 'erro', motivo: 'indisponivel' };
+  } finally {
+    clearTimeout(relogio);
   }
   if (r.status === 429) return { tipo: 'erro', motivo: 'cota' };
   if (!r.ok) return { tipo: 'erro', motivo: 'indisponivel' };
@@ -103,7 +110,12 @@ export async function lerResposta(r: Response): Promise<RespostaGemini> {
  * Lê o fluxo SSE do Gemini. [aoTexto] recebe cada pedaço de texto assim que
  * chega; no fim vem a resposta completa (texto, ferramentas ou erro).
  */
-export async function lerFluxo(r: Response, aoTexto: (pedaco: string) => void | Promise<void>): Promise<RespostaGemini> {
+export async function lerFluxo(
+  r: Response,
+  aoTexto: (pedaco: string) => void | Promise<void>,
+  /** Tempo máximo sem chegar nenhum pedaço. */
+  silencioMs = 20_000,
+): Promise<RespostaGemini> {
   const a = new Acumulador();
   if (!r.body) return lerResposta(r);
   const leitor = r.body.getReader();
@@ -122,7 +134,13 @@ export async function lerFluxo(r: Response, aoTexto: (pedaco: string) => void | 
   };
   try {
     for (;;) {
-      const { value, done } = await leitor.read();
+      let relogio: ReturnType<typeof setTimeout> | undefined;
+      const { value, done } = await Promise.race([
+        leitor.read(),
+        new Promise<never>((_, falhar) => {
+          relogio = setTimeout(() => falhar(new Error('silêncio')), silencioMs);
+        }),
+      ]).finally(() => clearTimeout(relogio));
       if (done) break;
       resto += decodificador.decode(value, { stream: true });
       let i: number;
@@ -134,6 +152,7 @@ export async function lerFluxo(r: Response, aoTexto: (pedaco: string) => void | 
     resto += decodificador.decode();
     if (resto) await linha(resto.trim());
   } catch {
+    leitor.cancel().catch(() => {});
     return { tipo: 'erro', motivo: 'indisponivel' };
   }
   return a.final();

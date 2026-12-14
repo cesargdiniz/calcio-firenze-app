@@ -17,9 +17,13 @@ class TreviaFalso implements TreviaRepository {
   QuemPergunta? ultimoQuem;
   String? ultimoResumo;
   TreviaFalso(this.respostas);
+  var aquecimentos = 0;
 
   @override
   bool get disponivel => true;
+
+  @override
+  Future<void> aquecer() async => aquecimentos++;
 
   @override
   Future<RespostaTrevia> enviar({
@@ -357,6 +361,61 @@ void main() {
       expect(estados.last.mensagens.last.texto, 'A Udinese lidera.');
       await sub.cancel();
       await c.close();
+    });
+  });
+
+  group('falhas passageiras', () {
+    test('tenta de novo uma vez, sem a pessoa perceber', () async {
+      final falso = TreviaFalso([
+        const RespostaErro('lotado', repetir: true),
+        const RespostaTexto('A Udinese lidera.'),
+      ]);
+      final c = TreviaController(falso);
+      await c.perguntar('quem lidera?', ContextoTrevia(categoria: 'Master', perfil: 'torcedor', painel: painel));
+      expect(falso.enviados, hasLength(2));
+      expect(c.state.mensagens.last.texto, 'A Udinese lidera.');
+      expect(c.state.mensagens.where((m) => m.erro), isEmpty);
+      await c.close();
+    });
+
+    test('não repete erro definitivo nem insiste mais de uma vez', () async {
+      final falso = TreviaFalso([
+        const RespostaErro('lotado', repetir: true),
+        const RespostaErro('lotado de novo', repetir: true),
+      ]);
+      final c = TreviaController(falso);
+      await c.perguntar('quem lidera?', ContextoTrevia(categoria: 'Master', perfil: 'torcedor', painel: painel));
+      expect(falso.enviados, hasLength(2));
+      expect(c.state.mensagens.last.erro, isTrue);
+
+      final definitivo = TreviaFalso([const RespostaErro('Não posso responder isso.')]);
+      final c2 = TreviaController(definitivo);
+      await c2.perguntar('xyz', ContextoTrevia(categoria: 'Master', perfil: 'torcedor', painel: painel));
+      expect(definitivo.enviados, hasLength(1));
+      await c.close();
+      await c2.close();
+    });
+
+    test('aquecer chama o servidor sem IA e o HTTP marca 503 como passageiro', () async {
+      final falso = TreviaFalso([]);
+      TreviaController(falso).aquecer();
+      await Future<void>.delayed(Duration.zero);
+      expect(falso.aquecimentos, 1);
+
+      final caminhos = <String>[];
+      final repo = HttpTreviaRepository(
+        endereco: 'https://trevia.exemplo',
+        cliente: MockClient((req) async {
+          caminhos.add(req.url.path);
+          if (req.url.path == '/aquecer') return http.Response('{"ok":true}', 200);
+          return http.Response.bytes(utf8.encode(jsonEncode({'tipo': 'erro', 'mensagem': 'Lotado.'})), 503);
+        }),
+        atestado: () async => 'tok',
+      );
+      await repo.aquecer();
+      final r = await repo.enviar(temporada: 'master-2027', categoria: 'Master', perfil: 'torcedor', conteudos: const []);
+      expect(caminhos, ['/aquecer', '/v1/conversa']);
+      expect((r as RespostaErro).repetir, isTrue);
     });
   });
 }
