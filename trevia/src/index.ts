@@ -18,11 +18,23 @@ import { perguntarAoGemini } from './gemini';
 import { instrucoes } from './instrucoes';
 import { lerConfiguracao } from './configuracao';
 import { textoDasRegras } from './regras';
-import { PedidoInvalido, validarPedido } from './validacao';
+import { PedidoInvalido, validarPedido, type Conteudo } from './validacao';
+
+/** Valor neutro de assinatura que o Google aceita no lugar de uma de outro modelo. */
+export const ASSINATURA_NEUTRA = 'skip_thought_signature_validator';
+
+export function semAssinaturas(conteudos: Conteudo[]): Conteudo[] {
+  return conteudos.map((c) => ({
+    ...c,
+    parts: c.parts.map((p) => ('thoughtSignature' in p && p.thoughtSignature ? { ...p, thoughtSignature: ASSINATURA_NEUTRA } : p)),
+  }));
+}
 
 export interface Env {
   GEMINI_API_KEY?: string;
   MODELO: string;
+  /** Modelo usado quando o principal está sobrecarregado ou sem cota. */
+  MODELO_RESERVA?: string;
   FIREBASE_PROJECT_NUMBER: string;
   FIREBASE_PROJECT_ID: string;
   DOC_REGRAS_MASTER?: string;
@@ -132,14 +144,26 @@ export function criarTratador(deps: Dependencias) {
         })
       : null;
 
-    const r = await perguntarAoGemini({
-      chave: env.GEMINI_API_KEY,
-      modelo: env.MODELO,
-      instrucoes: instrucoes({ categoria: pedido.categoria, perfil: pedido.perfil, quem: pedido.quem, resumo: pedido.resumo, hoje: hoje(agora), regulamento, configuracao }),
-      conteudos: pedido.conteudos,
-      ferramentas: FERRAMENTAS,
-      buscar: deps.buscar,
-    });
+    const textoInstrucoes = instrucoes({ categoria: pedido.categoria, perfil: pedido.perfil, quem: pedido.quem, resumo: pedido.resumo, hoje: hoje(agora), regulamento, configuracao });
+    // O nível gratuito às vezes responde "alta demanda" (503). Aí tenta o
+    // modelo reserva, que tem cota própria. As assinaturas de raciocínio são de
+    // cada modelo: na reserva vão trocadas pelo valor neutro aceito pelo Google.
+    const tentativas = [
+      { modelo: env.MODELO, conteudos: pedido.conteudos },
+      ...(env.MODELO_RESERVA ? [{ modelo: env.MODELO_RESERVA, conteudos: semAssinaturas(pedido.conteudos) }] : []),
+    ];
+    let r: Awaited<ReturnType<typeof perguntarAoGemini>> = { tipo: 'erro', motivo: 'indisponivel' };
+    for (const t of tentativas) {
+      r = await perguntarAoGemini({
+        chave: env.GEMINI_API_KEY,
+        modelo: t.modelo,
+        instrucoes: textoInstrucoes,
+        conteudos: t.conteudos,
+        ferramentas: FERRAMENTAS,
+        buscar: deps.buscar,
+      });
+      if (r.tipo !== 'erro' || r.motivo === 'bloqueado') break;
+    }
 
     switch (r.tipo) {
       case 'texto':

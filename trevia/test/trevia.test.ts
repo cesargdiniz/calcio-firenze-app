@@ -49,7 +49,7 @@ const env = (extra: Partial<Env> = {}): Env => ({
 const pergunta = (texto = 'Quem lidera a tabela?') =>
   JSON.stringify({ categoria: 'Master', perfil: 'torcedor', conteudos: [{ role: 'user', parts: [{ text: texto }] }] });
 
-function geminiDevolve(corpo: unknown, status = 200) {
+function geminiDevolve(corpo: unknown, status: number | ((url: string) => number) = 200) {
   const chamadas: { url: string; corpo?: string; cabecalhos?: HeadersInit }[] = [];
   const buscar = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -74,12 +74,12 @@ function geminiDevolve(corpo: unknown, status = 200) {
     }
     if (url.includes('docFaqDaOrganizacao')) return new Response('Inscrições vão até 10/01.');
     if (url.includes('docs.google.com')) return new Response('69 - O jogador que receber 3 cartões amarelos cumprirá 1 jogo de suspensão.');
-    return new Response(JSON.stringify(corpo), { status });
+    return new Response(JSON.stringify(corpo), { status: typeof status === 'function' ? status(url) : status });
   }) as typeof fetch;
   return { buscar, chamadas };
 }
 
-async function chamar(opcoes: { corpo?: string; tok?: string | null; origem?: string; gemini?: unknown; status?: number; e?: Env }) {
+async function chamar(opcoes: { corpo?: string; tok?: string | null; origem?: string; gemini?: unknown; status?: number | ((url: string) => number); e?: Env }) {
   const g = geminiDevolve(opcoes.gemini ?? { candidates: [{ content: { parts: [{ text: 'A Udinese lidera.' }] } }] }, opcoes.status);
   const tratar = criarTratador({ buscar: g.buscar, chavesAppCheck: chaves, agora: () => new Date('2026-12-13T12:00:00Z') });
   const headers: Record<string, string> = { 'content-type': 'application/json' };
@@ -218,6 +218,35 @@ describe('POST /v1/conversa', () => {
     const texto = JSON.parse(chamadas.find((c) => c.url.includes('generativelanguage'))!.corpo!).systemInstruction.parts[0].text;
     expect(texto).toContain('Você não sabe o nome de quem pergunta');
     expect(texto).toContain('não tem time vinculado');
+  });
+
+  it('com o principal sobrecarregado (503), usa o modelo reserva com assinatura neutra', async () => {
+    const corpo = JSON.stringify({
+      categoria: 'Master',
+      perfil: 'participante',
+      conteudos: [
+        { role: 'user', parts: [{ text: 'quem é o dirigente da Sampdoria?' }] },
+        { role: 'model', parts: [{ functionCall: { name: 'elenco', args: { time: 'Sampdoria' } }, thoughtSignature: 'QUJD' }] },
+        { role: 'user', parts: [{ functionResponse: { name: 'elenco', response: { dirigente: ['Fulano'] } } }] },
+      ],
+    });
+    const { res, corpo: saida, chamadas } = await chamar({
+      corpo,
+      e: { ...env(), MODELO_RESERVA: 'reserva-teste' },
+      status: (url) => (url.includes('gemini-teste') ? 503 : 200),
+    });
+    expect(res.status).toBe(200);
+    expect(JSON.parse(saida)).toEqual({ tipo: 'texto', texto: 'A Udinese lidera.' });
+    const ia = chamadas.filter((c) => c.url.includes('generativelanguage'));
+    expect(ia.map((c) => c.url.match(/models\/([^:]+)/)![1])).toEqual(['gemini-teste', 'reserva-teste']);
+    expect(ia[0].corpo).toContain('"thoughtSignature":"QUJD"');
+    expect(ia[1].corpo).toContain('"thoughtSignature":"skip_thought_signature_validator"');
+  });
+
+  it('sem reserva configurada, a sobrecarga vira aviso amigável', async () => {
+    const { res, corpo } = await chamar({ status: 503 });
+    expect(res.status).toBe(503);
+    expect(JSON.parse(corpo).mensagem).toContain('não conseguiu responder agora');
   });
 
   it('lê as Configurações da IA da temporada com o atestado do app', async () => {
