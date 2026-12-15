@@ -122,7 +122,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Horário').first);
     await t.pumpAndSettle();
-    expect(find.textContaining('Horário · '), findsOneWidget);
+    expect(find.textContaining('Novo horário · M'), findsOneWidget);
 
     // 21:30 já é do outro jogo: escolher não deixa salvar.
     await t.tap(find.text('21:30'));

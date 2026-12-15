@@ -398,104 +398,19 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
     }
     final escolha = await showDialog<Object>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(dataCurta(dia)),
-        content: SizedBox(
-          width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (_conflitos(jogos) case final c? when c.isNotEmpty)
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  decoration: BoxDecoration(
-                    color: AppColors.vermelhoSuave,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.warning_amber_rounded, size: 18, color: AppColors.vermelho),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          '$c Só há uma quadra: mude o horário de um deles.',
-                          style: AppTextStyles.pequeno.copyWith(color: AppColors.vermelho),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              for (final (i, j) in jogos.indexed) ...[
-                if (i > 0) const Divider(height: 1, color: AppColors.linha),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: Row(
-                    children: [
-                      _Selo(j.competicao, '${j.competicao.sigla} ${_hora(j.inicio)}'),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          j.mandante != null && j.visitante != null
-                              ? '${j.etapa} · ${j.mandante!.sigla} x ${j.visitante!.sigla}'
-                              : j.etapa,
-                          style: AppTextStyles.corpo,
-                        ),
-                      ),
-                      _BotaoLinha('Horário', () => Navigator.pop(c, _MudarHorario(j))),
-                      const SizedBox(width: AppSpacing.xs),
-                      _BotaoLinha('Mover', () => Navigator.pop(c, _Arraste(j.competicao, dia, [j]))),
-                    ],
-                  ),
-                ),
-              ],
-              for (final MapEntry(key: comp, value: l) in porComp.entries)
-                if (l.length > 1)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.sm),
-                    child: _BotaoLinha(
-                      'Mover os ${l.length} jogos ${comp.sigla} juntos',
-                      () => Navigator.pop(c, _Arraste(comp, dia, l)),
-                      icone: Icons.open_with_rounded,
-                    ),
-                  ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Horário: muda a hora no mesmo dia. Mover: depois toque no dia de destino '
-                '(no celular é mais fácil que arrastar).',
-                style: AppTextStyles.pequeno,
-              ),
-              if (jogos.length > 1) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  separado
-                    ? 'Os jogos deste dia estão separados: cada um tem a própria etiqueta.'
-                    : 'Desmembrar mostra uma etiqueta por jogo, para levar só parte deles '
-                          'para outro dia.',
-                style: AppTextStyles.pequeno,
-                ),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          if (jogos.length > 1)
-            OutlinedButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: Text(separado ? 'Juntar' : 'Desmembrar'),
-            ),
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Fechar')),
-        ],
+      builder: (_) => _JanelaDia(
+        dia: dia,
+        jogos: jogos,
+        porComp: porComp,
+        separado: separado,
+        conflitos: _conflitos(jogos),
       ),
     );
     if (!mounted) return;
     if (escolha case final _Arraste a) {
       _escolherParaLevar(a);
-    } else if (escolha case _MudarHorario(:final jogo)) {
-      await _mudarHorario(dia, jogo, jogos);
+    } else if (escolha case _NovoHorario(:final jogo, :final inicio)) {
+      await _salvarHorario(dia, jogo, inicio);
     } else if (escolha == true) {
       setState(() => separado ? _desmembrados.remove(dia) : _desmembrados.add(dia));
     }
@@ -542,16 +457,17 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
   Future<void> _voltarAoOficial() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Voltar ao calendário oficial?'),
-        content: const Text(
+      builder: (c) => _Janela(
+        titulo: 'Voltar ao calendário oficial?',
+        conteudo: Text(
           'Todos os jogos, de todas as categorias e da Copa, voltam às datas oficiais. '
           'As mudanças de dia feitas aqui são desfeitas. Os confrontos sorteados continuam os '
           'mesmos; jogos com súmula encerrada não mudam.',
+          style: AppTextStyles.corpo.copyWith(color: AppColors.texto2),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Voltar ao oficial')),
+        acoes: [
+          _BotaoContorno('Cancelar', () => Navigator.pop(c, false)),
+          _BotaoPrincipal('Voltar ao oficial', () => Navigator.pop(c, true)),
         ],
       ),
     );
@@ -604,15 +520,9 @@ class _CalendarioLargoState extends State<_CalendarioLargo> {
     return partes.isEmpty ? null : partes.join(' ');
   }
 
-  /// Muda só a hora de um jogo, no mesmo dia. Mostra os horários de costume,
-  /// com os ocupados riscados, e "Outro" para qualquer hora.
-  Future<void> _mudarHorario(DateTime dia, JogoDoCalendario jogo, List<JogoDoCalendario> doDia) async {
-    final outros = [for (final j in doDia) if (j != jogo && !j.ehDraft) j.inicio];
-    final novo = await showDialog<DateTime>(
-      context: context,
-      builder: (_) => _EscolherHorario(dia: dia, jogo: jogo, ocupados: outros),
-    );
-    if (novo == null || novo == jogo.inicio || !mounted) return;
+  /// Salva só a hora nova de um jogo (no mesmo dia) e oferece desfazer.
+  Future<void> _salvarHorario(DateTime dia, JogoDoCalendario jogo, DateTime novo) async {
+    if (novo == jogo.inicio) return;
     final repo = context.read<CalendarioRepository>();
     final aviso = ScaffoldMessenger.of(context);
     final antes = jogo.inicio;
@@ -1135,131 +1045,334 @@ class _SeloArrastavel extends StatelessWidget {
 }
 
 /// "20:30" (hora do jogo nas etiquetas desmembradas).
-/// Ação de uma linha (Horário, Mover): botão pequeno com contorno.
-class _BotaoLinha extends StatelessWidget {
-  final String rotulo;
-  final VoidCallback onPressed;
-  final IconData? icone;
-  const _BotaoLinha(this.rotulo, this.onPressed, {this.icone});
+// ── Janelas do Rearranjar, no desenho aprovado em 14/12/2026 ─────────────────
+// Fundo branco, contorno fino, botões com contorno cinza e um botão principal
+// escuro. As cores das categorias seguem a legenda do calendário.
 
-  static final _estilo = OutlinedButton.styleFrom(
-    visualDensity: VisualDensity.compact,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    minimumSize: const Size(0, 34),
-    side: const BorderSide(color: AppColors.linha),
-    foregroundColor: AppColors.verde,
+const _cinzaBorda = Color(0xFFD5D6D0);
+const _escuro = Color(0xFF1C1C1A);
+const _destaque = Color(0xFF185FA5);
+
+/// Moldura das janelas do Rearranjar.
+class _Janela extends StatelessWidget {
+  final String titulo;
+  final Widget conteudo;
+  final List<Widget> acoes;
+  const _Janela({required this.titulo, required this.conteudo, required this.acoes});
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+    backgroundColor: AppColors.cartao,
+    surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: const BorderSide(color: AppColors.linha, width: 0.5),
+    ),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 460),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              titulo,
+              style: AppTextStyles.corpo.copyWith(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.tinta),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Flexible(child: SingleChildScrollView(child: conteudo)),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                for (final (i, a) in acoes.indexed) ...[if (i > 0) const SizedBox(width: AppSpacing.sm), a],
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
   );
+}
+
+/// Botão com contorno cinza; [ativo] pinta de azul (o que está sendo editado).
+class _BotaoContorno extends StatelessWidget {
+  final String rotulo;
+  final VoidCallback? onPressed;
+  final bool pequeno;
+  final bool ativo;
+  final IconData? icone;
+  const _BotaoContorno(this.rotulo, this.onPressed, {this.pequeno = false, this.ativo = false, this.icone});
 
   @override
-  Widget build(BuildContext context) => icone == null
-      ? OutlinedButton(style: _estilo, onPressed: onPressed, child: Text(rotulo))
-      : OutlinedButton.icon(
-          style: _estilo,
-          onPressed: onPressed,
-          icon: Icon(icone, size: 18),
-          label: Text(rotulo),
-        );
-}
-
-/// Escolha da janela do dia: mudar o horário deste jogo.
-class _MudarHorario {
-  final JogoDoCalendario jogo;
-  const _MudarHorario(this.jogo);
-}
-
-/// Horários de costume do dia (ocupados riscados) e "Outro".
-class _EscolherHorario extends StatefulWidget {
-  final DateTime dia;
-  final JogoDoCalendario jogo;
-  final List<DateTime> ocupados;
-  const _EscolherHorario({required this.dia, required this.jogo, required this.ocupados});
-
-  @override
-  State<_EscolherHorario> createState() => _EscolherHorarioState();
-}
-
-class _EscolherHorarioState extends State<_EscolherHorario> {
-  late DateTime _escolhido = widget.jogo.inicio;
-
-  List<DateTime> get _opcoes {
-    final l = {...horariosDeCostume(widget.dia), widget.jogo.inicio, _escolhido}.toList()..sort();
-    return l;
+  Widget build(BuildContext context) {
+    final cor = ativo ? _destaque : AppColors.tinta;
+    final estilo = OutlinedButton.styleFrom(
+      foregroundColor: cor,
+      backgroundColor: AppColors.cartao,
+      side: BorderSide(color: ativo ? _destaque.withValues(alpha: 0.45) : _cinzaBorda),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      minimumSize: Size(0, pequeno ? 34 : 42),
+      padding: EdgeInsets.symmetric(horizontal: pequeno ? 12 : 18),
+      visualDensity: VisualDensity.compact,
+      textStyle: AppTextStyles.corpo.copyWith(fontSize: pequeno ? 14 : 15, fontWeight: FontWeight.w500),
+    );
+    return icone == null
+        ? OutlinedButton(style: estilo, onPressed: onPressed, child: Text(rotulo))
+        : OutlinedButton.icon(style: estilo, onPressed: onPressed, icon: Icon(icone, size: 18), label: Text(rotulo));
   }
+}
+
+/// Botão principal escuro (uma por janela).
+class _BotaoPrincipal extends StatelessWidget {
+  final String rotulo;
+  final VoidCallback? onPressed;
+  const _BotaoPrincipal(this.rotulo, this.onPressed);
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    style: FilledButton.styleFrom(
+      backgroundColor: _escuro,
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: AppColors.cinzaSuave,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      minimumSize: const Size(0, 42),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      textStyle: AppTextStyles.corpo.copyWith(fontSize: 15, fontWeight: FontWeight.w500),
+    ),
+    onPressed: onPressed,
+    child: Text(rotulo),
+  );
+}
+
+/// Resultado da janela do dia: novo horário de um jogo.
+class _NovoHorario {
+  final JogoDoCalendario jogo;
+  final DateTime inicio;
+  const _NovoHorario(this.jogo, this.inicio);
+}
+
+/// Janela do dia: jogos com Horário e Mover; Horário abre a escolha da hora
+/// ali mesmo, com os ocupados riscados e "Outro" para qualquer hora.
+class _JanelaDia extends StatefulWidget {
+  final DateTime dia;
+  final List<JogoDoCalendario> jogos;
+  final Map<Competicao, List<JogoDoCalendario>> porComp;
+  final bool separado;
+  final String? conflitos;
+  const _JanelaDia({
+    required this.dia,
+    required this.jogos,
+    required this.porComp,
+    required this.separado,
+    required this.conflitos,
+  });
+
+  @override
+  State<_JanelaDia> createState() => _JanelaDiaState();
+}
+
+class _JanelaDiaState extends State<_JanelaDia> {
+  JogoDoCalendario? _editando;
+  DateTime? _escolhido;
+
+  List<DateTime> get _ocupados => [
+    for (final j in widget.jogos)
+      if (j != _editando && !j.ehDraft) j.inicio,
+  ];
+
+  void _editar(JogoDoCalendario j) => setState(() {
+    _editando = _editando == j ? null : j;
+    _escolhido = j.inicio;
+  });
 
   Future<void> _outro() async {
     final t = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(_escolhido),
+      initialTime: TimeOfDay.fromDateTime(_escolhido!),
       helpText: 'Horário do jogo',
-      builder: (c, filho) => MediaQuery(
-        data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true),
-        child: filho!,
-      ),
+      builder: (c, filho) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: filho!),
     );
     if (t == null) return;
     final d = widget.dia;
     setState(() => _escolhido = DateTime(d.year, d.month, d.day, t.hour, t.minute));
   }
 
+  static String _descricao(JogoDoCalendario j) =>
+      j.mandante != null && j.visitante != null ? '${j.etapa} · ${j.mandante!.sigla} x ${j.visitante!.sigla}' : j.etapa;
+
   @override
   Widget build(BuildContext context) {
-    final livre = horarioLivre(_escolhido, widget.ocupados);
-    final j = widget.jogo;
-    return AlertDialog(
-      title: Text('Horário · ${dataCurta(widget.dia)}'),
-      content: SizedBox(
-        width: 380,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${j.competicao.sigla} · ${j.mandante != null && j.visitante != null ? '${j.etapa} · ${j.mandante!.sigla} x ${j.visitante!.sigla}' : j.etapa}',
-              style: AppTextStyles.corpo,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final h in _opcoes)
-                  ChoiceChip(
-                    label: Text(
-                      _hora(h),
-                      style: horarioLivre(h, widget.ocupados)
-                          ? null
-                          : const TextStyle(decoration: TextDecoration.lineThrough),
+    final editando = _editando;
+    final livre = editando == null || horarioLivre(_escolhido!, _ocupados);
+    return _Janela(
+      titulo: dataCurta(widget.dia),
+      conteudo: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.conflitos case final c?)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: AppSpacing.md),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(color: AppColors.vermelhoSuave, borderRadius: BorderRadius.circular(8)),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.warning_amber_rounded, size: 20, color: AppColors.vermelho),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      '$c Só há uma quadra: mude o horário de um deles.',
+                      style: AppTextStyles.corpo.copyWith(color: AppColors.vermelho),
                     ),
-                    selected: h == _escolhido,
-                    onSelected: (_) => setState(() => _escolhido = h),
                   ),
-                ActionChip(
-                  avatar: const Icon(Icons.schedule_rounded, size: 18),
-                  label: const Text('Outro'),
-                  onPressed: _outro,
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              livre
-                  ? 'Riscado: já ocupado por outro jogo do dia (é preciso 1 hora entre os inícios).'
-                  : 'Às ${_hora(_escolhido)} já tem jogo (ou fica a menos de 1 hora de outro). '
-                        'Só há uma quadra: escolha outro horário.',
-              style: AppTextStyles.pequeno.copyWith(color: livre ? null : AppColors.vermelho),
+          for (final (i, j) in widget.jogos.indexed) ...[
+            if (i > 0) const Divider(height: 1, thickness: 0.5, color: AppColors.linha),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                children: [
+                  _Selo(j.competicao, '${j.competicao.sigla} ${_hora(j.inicio)}'),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(_descricao(j), style: AppTextStyles.corpo.copyWith(color: AppColors.tinta)),
+                  ),
+                  _BotaoContorno('Horário', () => _editar(j), pequeno: true, ativo: editando == j),
+                  const SizedBox(width: AppSpacing.sm),
+                  _BotaoContorno(
+                    'Mover',
+                    () => Navigator.pop(context, _Arraste(j.competicao, widget.dia, [j])),
+                    pequeno: true,
+                  ),
+                ],
+              ),
             ),
+            if (editando == j) _escolhaDeHorario(j, livre),
           ],
-        ),
+          for (final MapEntry(key: comp, value: l) in widget.porComp.entries)
+            if (l.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: _BotaoContorno(
+                  'Mover os ${l.length} jogos ${comp.sigla} juntos',
+                  () => Navigator.pop(context, _Arraste(comp, widget.dia, l)),
+                  pequeno: true,
+                  icone: Icons.open_with_rounded,
+                ),
+              ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Mover: depois toque no dia de destino (no celular é mais fácil que arrastar).'
+            '${widget.jogos.length > 1 ? widget.separado ? ' Os jogos deste dia estão separados: cada um tem a própria etiqueta.' : ' Desmembrar mostra uma etiqueta por jogo, para levar só parte deles.' : ''}',
+            style: AppTextStyles.pequeno.copyWith(color: AppColors.dica),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        FilledButton(
-          onPressed: livre ? () => Navigator.pop(context, _escolhido) : null,
-          child: Text('Salvar ${_hora(_escolhido)}'),
-        ),
-      ],
+      acoes: editando != null
+          ? [
+              _BotaoContorno('Cancelar', () => setState(() => _editando = null)),
+              _BotaoPrincipal(
+                'Salvar ${_hora(_escolhido!)}',
+                livre ? () => Navigator.pop(context, _NovoHorario(editando, _escolhido!)) : null,
+              ),
+            ]
+          : [
+              if (widget.jogos.length > 1)
+                _BotaoContorno(widget.separado ? 'Juntar' : 'Desmembrar', () => Navigator.pop(context, true)),
+              _BotaoPrincipal('Fechar', () => Navigator.pop(context)),
+            ],
+    );
+  }
+
+  Widget _escolhaDeHorario(JogoDoCalendario j, bool livre) {
+    final opcoes = {...horariosDeCostume(widget.dia), j.inicio, _escolhido!}.toList()..sort();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.fundo,
+        border: Border.all(color: AppColors.linha),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Novo horário · ${j.competicao.sigla} ${j.etapa}',
+            style: AppTextStyles.corpo.copyWith(color: AppColors.texto2, fontSize: 14),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final h in opcoes) _ChipHorario(h, selecionado: h == _escolhido, ocupado: !horarioLivre(h, _ocupados), aoTocar: () => setState(() => _escolhido = h)),
+              _ChipHorario(null, selecionado: false, ocupado: false, aoTocar: _outro),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            livre
+                ? 'Riscado: já ocupado por outro jogo do dia.'
+                : 'Às ${_hora(_escolhido!)} já tem jogo (ou fica a menos de 1 hora de outro). Só há uma quadra.',
+            style: AppTextStyles.pequeno.copyWith(color: livre ? AppColors.texto2 : AppColors.vermelho),
+          ),
+        ],
+      ),
     );
   }
 }
+
+/// Horário para escolher; sem [horario], é o "Outro" (relógio).
+class _ChipHorario extends StatelessWidget {
+  final DateTime? horario;
+  final bool selecionado;
+  final bool ocupado;
+  final VoidCallback aoTocar;
+  const _ChipHorario(this.horario, {required this.selecionado, required this.ocupado, required this.aoTocar});
+
+  @override
+  Widget build(BuildContext context) {
+    final h = horario;
+    final cor = selecionado ? _destaque : (ocupado ? AppColors.dica : AppColors.tinta);
+    final estilo = AppTextStyles.corpo.copyWith(
+      fontSize: 15,
+      color: cor,
+      decoration: ocupado ? TextDecoration.lineThrough : null,
+    );
+    return Material(
+      color: AppColors.cartao,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: selecionado ? _destaque : _cinzaBorda, width: selecionado ? 2 : 1),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: aoTocar,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: selecionado ? 13 : 14, vertical: selecionado ? 7 : 8),
+          child: h == null
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.schedule_rounded, size: 18, color: AppColors.tinta),
+                    const SizedBox(width: 6),
+                    Text('Outro', style: estilo),
+                  ],
+                )
+              : Text(_hora(h), style: estilo),
+        ),
+      ),
+    );
+  }
+}
+
 
 String _hora(DateTime h) => '${h.hour.toString().padLeft(2, '0')}:${h.minute.toString().padLeft(2, '0')}';
