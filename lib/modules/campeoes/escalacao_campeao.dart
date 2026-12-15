@@ -6,6 +6,7 @@ import '../../shared/layout/folha.dart';
 import '../../shared/theme/app_colors.dart';
 import '../../shared/theme/app_spacing.dart';
 import '../../shared/theme/app_text_styles.dart';
+import 'atleta_campeao.dart';
 
 /// Abre o campinho com a escalação do time campeão: folha de baixo no
 /// celular, painel pela direita no computador.
@@ -69,9 +70,14 @@ class EscalacaoCampeao extends StatelessWidget {
               // Sem titulares informados: o elenco numa lista só.
               Text('Elenco (${titulo.elenco.length})', style: AppTextStyles.tituloSecao),
               const SizedBox(height: AppSpacing.sm),
+              _Nomes(titulo.elenco),
+            ],
+            if (titulo.elenco.any((j) => j.atleta != null)) ...[
+              const SizedBox(height: AppSpacing.sm),
               Text(
-                titulo.elenco.map((j) => j.nome).join(', '),
-                style: AppTextStyles.nome.copyWith(height: 1.5),
+                'Toque num nome em verde para ver o jogador no elenco de hoje.',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.pequeno.copyWith(color: AppColors.texto2),
               ),
             ],
             if (titulo.premios.isNotEmpty) ...[
@@ -103,13 +109,26 @@ class EscalacaoCampeao extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               Text('Reservas (${reservas.length})', style: AppTextStyles.tituloSecao),
               const SizedBox(height: AppSpacing.sm),
-              Text(reservas.map((j) => j.nome).join(', '), style: AppTextStyles.nome.copyWith(height: 1.5)),
+              _Nomes(reservas),
             ],
           ],
         ),
       ),
     );
   }
+}
+
+/// Nomes do elenco lado a lado; os ligados a um elenco de hoje abrem a ficha.
+class _Nomes extends StatelessWidget {
+  final List<JogadorCampeao> jogadores;
+  const _Nomes(this.jogadores);
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    children: [for (final j in jogadores) NomeCampeao(j)],
+  );
 }
 
 /// Meio campo visto de cima, ataque no alto: atacante, 2 meias, 2 zagueiros
@@ -182,7 +201,8 @@ class _Jogador extends StatelessWidget {
         : j.nome.substring(0, j.nome.length < 2 ? j.nome.length : 2);
     // Número da camisa; sem número, as iniciais.
     final marca = j.numero?.toString() ?? iniciais.toUpperCase();
-    return Column(
+    final atleta = j.atleta;
+    final jogador = Column(
       children: [
         Container(
           width: 40,
@@ -204,8 +224,8 @@ class _Jogador extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         DecoratedBox(
-          decoration: const BoxDecoration(
-            color: Color(0x99000000),
+          decoration: BoxDecoration(
+            color: j.atleta == null ? const Color(0x99000000) : const Color(0xE6FFFFFF),
             borderRadius: BorderRadius.all(Radius.circular(6)),
           ),
           child: Padding(
@@ -215,11 +235,24 @@ class _Jogador extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.rotulo.copyWith(color: Colors.white, fontSize: 12),
+              style: AppTextStyles.rotulo.copyWith(
+                color: j.atleta == null ? Colors.white : AppColors.verde,
+                fontSize: 12,
+              ),
             ),
           ),
         ),
       ],
+    );
+    if (atleta == null) return jogador;
+    return Semantics(
+      button: true,
+      label: 'Ver ${j.nome} no elenco de hoje',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => abrirAtletaCampeao(context, atleta),
+        child: jogador,
+      ),
     );
   }
 }

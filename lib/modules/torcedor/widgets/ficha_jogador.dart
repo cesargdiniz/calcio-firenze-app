@@ -1,7 +1,9 @@
 import 'package:calcio_regras/calcio_regras.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/entities/campeoes.dart';
 import '../../../domain/entities/etapa.dart';
 import '../../../domain/entities/temporada.dart';
 import '../../../domain/usecases/ficha_do_jogador.dart';
@@ -13,6 +15,8 @@ import '../../../shared/theme/app_spacing.dart';
 import '../../../shared/theme/app_text_styles.dart';
 import '../../../shared/widgets/basicos.dart';
 import '../../../shared/widgets/escudo.dart';
+import '../../campeoes/atleta_campeao.dart';
+import '../../campeoes/campeoes_controller.dart';
 
 /// Abre a ficha do atleta: no celular, folha que sobe de baixo; no
 /// computador, painel à direita.
@@ -40,6 +44,11 @@ class FichaJogador extends StatelessWidget {
       SituacaoPublica.pendurado => ('Pendurado', AppColors.amareloEscuro, AppColors.amareloSuave),
       SituacaoPublica.suspenso => ('Suspenso', AppColors.vermelho, AppColors.vermelhoSuave),
     };
+    // Títulos dele nos elencos campeões ligados a este atleta.
+    final campeoes = context.watch<CampeoesController?>()?.state;
+    final titulos = campeoes == null
+        ? const <TituloDoAtleta>[]
+        : titulosDoAtleta(campeoes, AtletaAtual(painel.categoria, p.id));
     final turnos = [
       for (final t in const [1, 2])
         if (!ficha.porTurno[t]!.vazio || t == 1) t,
@@ -87,6 +96,10 @@ class FichaJogador extends StatelessWidget {
             ],
           ],
         ),
+        if (titulos.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          TitulosDoAtleta(titulos),
+        ],
         const SizedBox(height: AppSpacing.lg),
         _Quadro(titulo: 'Temporada', n: ficha.temporada),
         for (final t in turnos) ...[

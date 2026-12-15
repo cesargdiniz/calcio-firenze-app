@@ -96,4 +96,58 @@ void main() {
       await c.close();
     });
   });
+
+  group('Campeão ligado ao elenco de hoje', () {
+    const ferreira = AtletaAtual(Categoria.master, 'sas-7');
+    final sampdoria = TituloTemporada(
+      2024,
+      'Sampdoria',
+      elenco: const [
+        JogadorCampeao('Ferreira', _z, atleta: ferreira),
+        JogadorCampeao('Outro', _m),
+      ],
+    );
+    final roma = TituloTemporada(
+      2026,
+      'Roma',
+      elenco: const [
+        JogadorCampeao('Ferreira', _z, titular: true, atleta: ferreira),
+        // Nome repetido no mesmo elenco conta uma vez.
+        JogadorCampeao('F. Ferreira', null, atleta: ferreira),
+      ],
+    );
+
+    test('conta cada título uma vez, do mais recente ao mais antigo', () {
+      final t = titulosDoAtleta({
+        Categoria.master: [sampdoria],
+        Categoria.livre: [roma],
+      }, ferreira);
+      expect(t, hasLength(2));
+      expect(t.first.categoria, Categoria.livre);
+      expect(t.first.titulo.ano, 2026);
+      expect(t.last.titulo.campeao, 'Sampdoria');
+    });
+
+    test('outro atleta não herda os títulos', () {
+      final t = titulosDoAtleta({Categoria.master: [sampdoria]}, const AtletaAtual(Categoria.master, 'sas-8'));
+      expect(t, isEmpty);
+    });
+
+    test('o vínculo vai e volta do Firestore', () {
+      final volta = tituloDeMapa(tituloParaMapa(sampdoria));
+      expect(volta.elenco.first.atleta, ferreira);
+      expect(volta.elenco.last.atleta, isNull);
+      expect(tituloParaMapa(sampdoria)['elenco'], isA<List<Object?>>());
+    });
+
+    test('vínculo inválido é ignorado', () {
+      final m = tituloParaMapa(sampdoria);
+      (m['elenco']! as List<Object?>)[0] = {
+        'nome': 'Ferreira',
+        'titular': false,
+        'atleta': {'categoria': 'nenhuma', 'pessoaId': 'x'},
+      };
+      expect(tituloDeMapa(m).elenco.first.atleta, isNull);
+    });
+  });
 }

@@ -12,6 +12,21 @@ enum PosicaoCampeao {
   const PosicaoCampeao(this.nome, this.plural);
 }
 
+/// O mesmo jogador num elenco de hoje: categoria e pessoa da temporada
+/// atual dela.
+class AtletaAtual {
+  final Categoria categoria;
+  final String pessoaId;
+  const AtletaAtual(this.categoria, this.pessoaId);
+
+  @override
+  bool operator ==(Object other) =>
+      other is AtletaAtual && other.categoria == categoria && other.pessoaId == pessoaId;
+
+  @override
+  int get hashCode => Object.hash(categoria, pessoaId);
+}
+
 /// Jogador do elenco campeão. Nos reservas a posição é opcional.
 class JogadorCampeao {
   final String nome;
@@ -22,9 +37,37 @@ class JogadorCampeao {
   /// Nome curto no campinho (ex.: "M Jr"). Sem ele, vale [nome].
   final String? curto;
 
-  const JogadorCampeao(this.nome, this.posicao, {this.titular = false, this.numero, this.curto});
+  /// O jogador num elenco de hoje, quando a Organização ligou os dois.
+  final AtletaAtual? atleta;
+
+  const JogadorCampeao(
+    this.nome,
+    this.posicao, {
+    this.titular = false,
+    this.numero,
+    this.curto,
+    this.atleta,
+  });
 
   String get noCampo => curto ?? nome;
+}
+
+/// Um título de um atleta: a categoria e a temporada campeã.
+typedef TituloDoAtleta = ({Categoria categoria, TituloTemporada titulo});
+
+/// Títulos em que [atleta] estava no elenco campeão, do mais recente ao mais
+/// antigo. Um título conta uma vez, mesmo com o nome repetido no elenco.
+List<TituloDoAtleta> titulosDoAtleta(
+  Map<Categoria, List<TituloTemporada>> campeoes,
+  AtletaAtual atleta,
+) {
+  final lista = <TituloDoAtleta>[
+    for (final MapEntry(key: c, value: titulos) in campeoes.entries)
+      for (final t in titulos)
+        if (t.elenco.any((j) => j.atleta == atleta)) (categoria: c, titulo: t),
+  ];
+  lista.sort((a, b) => b.titulo.ano.compareTo(a.titulo.ano));
+  return lista;
 }
 
 /// Premiação individual da temporada (melhor jogador, artilheiro...).

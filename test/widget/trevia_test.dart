@@ -1,6 +1,7 @@
 import 'package:calcio_firenze/data/exemplo/temporada_exemplo.dart';
 import 'package:calcio_firenze/domain/repositories/trevia_repository.dart';
 import 'package:calcio_firenze/domain/usecases/montar_painel.dart';
+import 'package:calcio_firenze/modules/trevia/botao_trevia.dart';
 import 'package:calcio_firenze/modules/trevia/trevia_screen.dart';
 import 'package:calcio_firenze/shared/layout/tela_larga.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +23,7 @@ void main() {
 
   testWidgets('Sem Trev.ia configurada, não há botão', (tester) async {
     await abrirTorcedor(tester);
-    expect(find.text('Pergunte à Trev.ia'), findsNothing);
+    expect(find.byTooltip('Pergunte à Trev.ia'), findsNothing);
   });
 
   testWidgets('Torcedor pergunta o próximo adversário e vê cartão e artigo', (tester) async {
@@ -32,7 +33,7 @@ void main() {
     ]);
     await abrirTorcedor(tester, trevia: repo);
 
-    await tester.tap(find.text('Pergunte à Trev.ia'));
+    await tester.tap(find.byTooltip('Pergunte à Trev.ia'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Eu sou a Trev.ia'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -56,7 +57,7 @@ void main() {
   testWidgets('Erro da Trev.ia aparece na conversa, sem travar', (tester) async {
     final repo = TreviaFalso([const RespostaErro('Muitas perguntas seguidas. Espere um minutinho e tente de novo.')]);
     await abrirTorcedor(tester, trevia: repo);
-    await tester.tap(find.text('Pergunte à Trev.ia'));
+    await tester.tap(find.byTooltip('Pergunte à Trev.ia'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Quem lidera?');
     await tester.tap(find.byTooltip('Enviar'));
@@ -71,11 +72,33 @@ void main() {
     await abrirApp(tester, trevia: repo, tela: const Size(1440, 900), densidade: 1);
     await tester.tap(find.text('Torcedor'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pergunte à Trev.ia'));
+    await tester.tap(find.byTooltip('Pergunte à Trev.ia'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Fechar a Trev.ia'), findsOneWidget);
     await tester.tap(find.byTooltip('Fechar a Trev.ia'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Fechar a Trev.ia'), findsNothing);
+  });
+
+  testWidgets('O botão da Trev.ia é redondo, arrasta e encosta na lateral', (tester) async {
+    LugarBotaoTrevia.atual = LugarBotaoTrevia.padrao;
+    addTearDown(() => LugarBotaoTrevia.atual = LugarBotaoTrevia.padrao);
+    await abrirTorcedor(tester, trevia: TreviaFalso([const RespostaTexto('Oi.')]));
+    final botao = find.byType(BotaoTrevia);
+    final largura = tester.getSize(find.byType(ComTrevia)).width;
+    expect(tester.getSize(botao), const Size(BotaoTrevia.diametro, BotaoTrevia.diametro));
+    expect(find.text('Trev.ia'), findsOneWidget);
+    expect(tester.getCenter(botao).dx, greaterThan(largura / 2));
+
+    await tester.drag(botao, Offset(-largura * 0.7, -200));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(botao).dx, lessThan(largura / 2));
+    expect(LugarBotaoTrevia.atual.esquerda, isTrue);
+    expect(LugarBotaoTrevia.atual.altura, lessThan(1));
+
+    // Depois de arrastar, o toque ainda abre a conversa.
+    await tester.tap(botao);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Eu sou a Trev.ia'), findsOneWidget);
   });
 }

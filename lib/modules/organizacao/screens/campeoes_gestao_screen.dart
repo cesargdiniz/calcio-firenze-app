@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/entities/campeoes.dart';
 import '../../../domain/entities/categoria.dart';
+import '../../../domain/repositories/temporada_repository.dart';
 import '../../../shared/layout/tela_larga.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_spacing.dart';
@@ -117,8 +118,16 @@ class _JogadorEditavel {
   final TextEditingController curto;
   PosicaoCampeao? posicao;
   bool titular;
+  AtletaAtual? atleta;
 
-  _JogadorEditavel({String nome = '', int? numero, String? curto, this.posicao, this.titular = false})
+  _JogadorEditavel({
+    String nome = '',
+    int? numero,
+    String? curto,
+    this.posicao,
+    this.titular = false,
+    this.atleta,
+  })
     : nome = TextEditingController(text: nome),
       numero = TextEditingController(text: numero?.toString() ?? ''),
       curto = TextEditingController(text: curto ?? '');
@@ -129,6 +138,7 @@ class _JogadorEditavel {
     curto: j.curto,
     posicao: j.posicao,
     titular: j.titular,
+    atleta: j.atleta,
   );
 
   JogadorCampeao paraJogador() {
@@ -139,6 +149,7 @@ class _JogadorEditavel {
       titular: titular,
       numero: int.tryParse(numero.text.trim()),
       curto: c.isEmpty ? null : c,
+      atleta: atleta,
     );
   }
 
@@ -218,6 +229,38 @@ class _EditorState extends State<_Editor> {
   ];
   bool _salvando = false;
   String? _erro;
+
+  /// Atletas do elenco de hoje da mesma categoria, para ligar cada campeão
+  /// ao jogador de agora.
+  List<_AtletaDeHoje>? _deHoje;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregarElencos();
+  }
+
+  Future<void> _carregarElencos() async {
+    final repo = context.read<TemporadaRepository?>();
+    if (repo == null) return;
+    final lista = <_AtletaDeHoje>[];
+    for (final c in [widget.categoria]) {
+      try {
+        final d = await repo.observar(c.temporadaId).first.timeout(const Duration(seconds: 15));
+        if (d.demonstracao) continue;
+        final times = {for (final t in d.times) t.id: t.nome};
+        for (final p in d.pessoas) {
+          if (p.ativo) {
+            lista.add(_AtletaDeHoje(AtletaAtual(c, p.id), p.nome, times[p.timeId] ?? p.timeId));
+          }
+        }
+      } catch (_) {
+        // Sem essa categoria agora: as outras continuam.
+      }
+    }
+    lista.sort((a, b) => a.nome.compareTo(b.nome));
+    if (mounted) setState(() => _deHoje = lista);
+  }
 
   @override
   void dispose() {
@@ -446,6 +489,7 @@ class _EditorState extends State<_Editor> {
           _LinhaJogador(
             key: ObjectKey(j),
             jogador: j,
+            deHoje: _deHoje,
             onMudou: () => setState(() {}),
             onRemover: () => setState(() => _elenco.removeAt(i).dispose()),
           ),
@@ -531,7 +575,30 @@ class _LinhaJogador extends StatelessWidget {
   final VoidCallback onMudou;
   final VoidCallback onRemover;
 
-  const _LinhaJogador({super.key, required this.jogador, required this.onMudou, required this.onRemover});
+  final List<_AtletaDeHoje>? deHoje;
+
+  const _LinhaJogador({
+    super.key,
+    required this.jogador,
+    required this.onMudou,
+    required this.onRemover,
+    this.deHoje,
+  });
+
+  Future<void> _escolher(BuildContext context) async {
+    final lista = deHoje;
+    if (lista == null) return;
+    final escolhido = await showModalBottomSheet<_AtletaDeHoje>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _EscolherAtleta(lista: lista, nome: jogador.nome.text),
+    );
+    if (escolhido != null) {
+      jogador.atleta = escolhido.atleta;
+      onMudou();
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Cartao(
@@ -599,9 +666,158 @@ class _LinhaJogador extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.sm),
+        _ElencoDeHoje(
+          atleta: jogador.atleta,
+          deHoje: deHoje,
+          onEscolher: () => _escolher(context),
+          onTirar: () {
+            jogador.atleta = null;
+            onMudou();
+          },
+        ),
       ],
     ),
   );
+}
+
+/// Um atleta de um elenco de hoje, com o nome do time.
+class _AtletaDeHoje {
+  final AtletaAtual atleta;
+  final String nome;
+  final String time;
+  const _AtletaDeHoje(this.atleta, this.nome, this.time);
+
+  String get rotulo => '$nome · $time (${atleta.categoria.nome})';
+}
+
+/// Linha "No elenco de hoje" do jogador campeão: ligar, trocar ou tirar.
+class _ElencoDeHoje extends StatelessWidget {
+  final AtletaAtual? atleta;
+  final List<_AtletaDeHoje>? deHoje;
+  final VoidCallback onEscolher;
+  final VoidCallback onTirar;
+  const _ElencoDeHoje({
+    required this.atleta,
+    required this.deHoje,
+    required this.onEscolher,
+    required this.onTirar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final a = atleta;
+    if (a == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: deHoje == null ? null : onEscolher,
+          icon: const Icon(Icons.link_rounded, size: 18),
+          label: Text(deHoje == null ? 'Carregando elencos de hoje…' : 'Ligar ao elenco de hoje'),
+        ),
+      );
+    }
+    final achado = deHoje?.where((d) => d.atleta == a).firstOrNull;
+    final texto = achado?.rotulo ??
+        (deHoje == null ? 'Carregando…' : 'Atleta não está mais no elenco (${a.categoria.nome})');
+    return Row(
+      children: [
+        const Icon(Icons.link_rounded, size: 18, color: AppColors.verde),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text('Hoje: $texto', style: AppTextStyles.pequeno.copyWith(color: AppColors.tinta)),
+        ),
+        TextButton(onPressed: deHoje == null ? null : onEscolher, child: const Text('Trocar')),
+        IconButton(
+          tooltip: 'Desligar do elenco de hoje',
+          onPressed: onTirar,
+          icon: const Icon(Icons.link_off_rounded, size: 20, color: AppColors.texto2),
+        ),
+      ],
+    );
+  }
+}
+
+/// Busca um atleta dos elencos de hoje. Começa filtrando pelo nome do
+/// campeão.
+class _EscolherAtleta extends StatefulWidget {
+  final List<_AtletaDeHoje> lista;
+  final String nome;
+  const _EscolherAtleta({required this.lista, required this.nome});
+
+  @override
+  State<_EscolherAtleta> createState() => _EscolherAtletaState();
+}
+
+class _EscolherAtletaState extends State<_EscolherAtleta> {
+  late final _busca = TextEditingController(text: _primeiraPalavra(widget.nome));
+
+  static String _primeiraPalavra(String s) => s.trim().split(RegExp(r'\s+')).first;
+
+  static String _simples(String s) {
+    const de = 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ';
+    const para = 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC';
+    final b = StringBuffer();
+    for (final r in s.runes) {
+      final ch = String.fromCharCode(r);
+      final i = de.indexOf(ch);
+      b.write(i < 0 ? ch : para[i]);
+    }
+    return b.toString().toLowerCase();
+  }
+
+  @override
+  void dispose() {
+    _busca.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final termo = _simples(_busca.text.trim());
+    final achados = [
+      for (final a in widget.lista)
+        if (termo.isEmpty || _simples('${a.nome} ${a.time}').contains(termo)) a,
+    ];
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.75,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.viewInsetsOf(context).bottom),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Quem é "${widget.nome}" hoje?', style: AppTextStyles.tituloSecao),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _busca,
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search_rounded),
+                labelText: 'Buscar por nome ou time',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Expanded(
+              child: achados.isEmpty
+                  ? const Center(child: Text('Ninguém com esse nome nos elencos de hoje.'))
+                  : ListView.builder(
+                      itemCount: achados.length,
+                      itemBuilder: (_, i) {
+                        final a = achados[i];
+                        return ListTile(
+                          title: Text(a.nome),
+                          subtitle: Text('${a.time} · ${a.atleta.categoria.nome}'),
+                          onTap: () => Navigator.of(context).pop(a),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _LinhaPremio extends StatelessWidget {
