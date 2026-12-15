@@ -186,14 +186,16 @@ const timesLivre2027 = [
   Time(id: 'PAN', nome: 'Pantere Nere', sigla: 'PAN', cor: 0xFF212121),
 ];
 
-/// Os 6 times do Super Master 2027 (nomes fictícios).
+/// Os 6 clubes do Super Master 2027, informados pela Organização em 14/12/2026
+/// (dirigentes: Edy, Wellington, Enrique, Herick, Silas e Moraes). Cores
+/// aproximadas; a Organização ajusta cor e escudo em Gestão › Times da temporada.
 const timesSuperMaster2027 = [
-  Time(id: 'QUE', nome: 'Querce Antiche', sigla: 'QUE', cor: 0xFF33691E),
-  Time(id: 'LDP', nome: 'Leoni di Pietra', sigla: 'LDP', cor: 0xFF8D6E63),
-  Time(id: 'TDB', nome: 'Torri del Borgo', sigla: 'TDB', cor: 0xFF5D4037),
-  Time(id: 'CAV', nome: 'Cavalieri Bianchi', sigla: 'CAV', cor: 0xFF90A4AE),
-  Time(id: 'GUF', nome: 'Gufi Saggi', sigla: 'GUF', cor: 0xFF4527A0),
-  Time(id: 'ULI', nome: "Ulivi d'Argento", sigla: 'ULI', cor: 0xFF9E9D24),
+  Time(id: 'FOG', nome: 'Foggia', sigla: 'FOG', cor: 0xFFC8102E),
+  Time(id: 'LAZ', nome: 'Lazio', sigla: 'LAZ', cor: 0xFF5DADE2),
+  Time(id: 'UDI', nome: 'Udinese', sigla: 'UDI', cor: 0xFF5A5A5A),
+  Time(id: 'BOL', nome: 'Bologna', sigla: 'BOL', cor: 0xFF1A2F6B),
+  Time(id: 'BEN', nome: 'Benevento', sigla: 'BEN', cor: 0xFFD9A400),
+  Time(id: 'PAR', nome: 'Parma', sigla: 'PAR', cor: 0xFF1D4E89),
 ];
 
 /// Times-padrão da categoria.
