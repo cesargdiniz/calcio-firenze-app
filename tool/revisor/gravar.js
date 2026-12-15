@@ -29,9 +29,15 @@ const PESSOA = 'fog-revisao';
     console.log(`Vínculo em ${c}:`, v.exists ? JSON.stringify(v.data()) : 'nenhum');
   }
   const nome = 'Revisão Google';
+  console.log('Plano: apagar os vínculos dessa conta no Master e no Livre.');
   console.log(`Plano: pessoa ${PESSOA} "${nome}" no FOG (nº 99) e vínculo aprovado de atleta.`);
   if (!gravar) return console.log('Simulação: nada gravado.');
   const lote = db.batch();
+  // Pedidos de teste feitos com essa conta no Master e no Livre (recusado e
+  // pendente, ligados a atletas reais): apagar.
+  for (const c of ['master-2027', 'livre-2027']) {
+    lote.delete(db.collection('temporadas').doc(c).collection('vinculos').doc(u.uid));
+  }
   lote.set(t.collection('pessoas').doc(PESSOA), {
     nome, timeId: 'FOG', funcao: 'atleta', numero: 99, goleiro: false, posicao: null, dirigente: false, saiuEm: null,
   });
