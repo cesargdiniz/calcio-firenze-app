@@ -4,56 +4,7 @@ const admin = require('firebase-admin');
 admin.initializeApp({ projectId: 'calcio-firenze' });
 const db = admin.firestore();
 const gravar = process.env.GRAVAR === 'true';
-const LIGACOES = [
- {
-  "ano": 2026,
-  "nome": "Wendell",
-  "pessoaId": "udi-dirigente",
-  "atual": "Wendell Aviz (Udinese)"
- },
- {
-  "ano": 2026,
-  "nome": "José neto",
-  "pessoaId": "udi-43",
-  "atual": "Zé Neto (Udinese)"
- },
- {
-  "ano": 2026,
-  "nome": "Jadilson",
-  "pessoaId": "udi-25",
-  "atual": "Jadilson (Jajá) (Udinese)"
- },
- {
-  "ano": 2025,
-  "nome": "Berg",
-  "pessoaId": "fog-40",
-  "atual": "Berg Ramos (Foggia)"
- },
- {
-  "ano": 2025,
-  "nome": "Enéas",
-  "pessoaId": "udi-24",
-  "atual": "Enéas (Bebeto) (Udinese)"
- },
- {
-  "ano": 2023,
-  "nome": "Cesar",
-  "pessoaId": "fog-80",
-  "atual": "Cesar Diniz (Foggia)"
- },
- {
-  "ano": 2022,
-  "nome": "Cesar",
-  "pessoaId": "fog-80",
-  "atual": "Cesar Diniz (Foggia)"
- },
- {
-  "ano": 2021,
-  "nome": "Tárik Toda",
-  "pessoaId": "sam-16",
-  "atual": "Tarik (Sampdoria)"
- }
-];
+const LIGACOES = [{"ano": 2024, "nome": "Marcos Júnior", "pessoaId": "com-1", "atual": "Marcos Jr. (Como 1907)"}];
 (async () => {
   const ref = db.collection('temporadas').doc('master-2027').collection('campeoes').doc('lista');
   const doc = await ref.get();
