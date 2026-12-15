@@ -58,6 +58,14 @@ void main() {
     expect(master.every((t) => t.elenco.isNotEmpty && t.cor != null), isTrue);
   });
 
+  test('Livre: Roma 2026 com titulares, reservas e premiações', () {
+    final roma = campeoesDe(Categoria.livre).first;
+    expect((roma.ano, roma.campeao), (2026, 'Roma'));
+    expect(roma.titulares.map((j) => j.nome), ['Cleyton', 'Alex Kroos', 'Afonso Nascimento', 'Darlan', 'Bruninho', 'Toupeira']);
+    expect(roma.reservas.map((j) => j.nome), ['Gama', 'Rafael', 'Jair', 'Vale', 'Lúzio']);
+    expect(roma.premios.map((p) => '${p.premio}: ${p.nome}'), ['Melhor jogador: Toupeira', 'Artilheiro: MS', 'Melhor goleiro: Cleyton']);
+  });
+
   test('Livre: Foggia 2025, Roma 2024 e Napoli 2023 com campinho', () {
     final livre = campeoesDe(Categoria.livre);
     final foggia = livre.firstWhere((t) => t.ano == 2025);

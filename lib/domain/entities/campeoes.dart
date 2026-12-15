@@ -203,6 +203,31 @@ const campeoesPorCategoria = <Categoria, List<TituloTemporada>>{
   Categoria.livre: [
     // Números pela posição: 1 no gol, 3 e 4 na zaga, 8 e 10 no meio, 9 no ataque.
     TituloTemporada(
+      2026,
+      'Roma',
+      // Grená com número amarelo, as cores da Roma.
+      cor: 0xFF8E1F2F,
+      corNumero: 0xFFF4B43A,
+      elenco: [
+        JogadorCampeao('Cleyton', _g, titular: true, numero: 1),
+        JogadorCampeao('Alex Kroos', _z, titular: true, numero: 3),
+        JogadorCampeao('Afonso Nascimento', _z, titular: true, numero: 4, curto: 'Afonso'),
+        JogadorCampeao('Darlan', _m, titular: true, numero: 8),
+        JogadorCampeao('Bruninho', _m, titular: true, numero: 10),
+        JogadorCampeao('Toupeira', _a, titular: true, numero: 9),
+        JogadorCampeao('Gama', null),
+        JogadorCampeao('Rafael', null),
+        JogadorCampeao('Jair', null),
+        JogadorCampeao('Vale', null),
+        JogadorCampeao('Lúzio', null),
+      ],
+      premios: [
+        PremioTemporada('Melhor jogador', 'Toupeira'),
+        PremioTemporada('Artilheiro', 'MS'),
+        PremioTemporada('Melhor goleiro', 'Cleyton'),
+      ],
+    ),
+    TituloTemporada(
       2025,
       'Foggia',
       cor: 0xFFC8102E,
