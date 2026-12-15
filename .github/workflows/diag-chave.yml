@@ -1,0 +1,24 @@
+# Temporário: descobre de qual projeto Google é a GEMINI_API_KEY.
+# Chama uma API que o projeto não usa; o erro do Google traz só o número do
+# projeto. Nada da chave é mostrado.
+name: Diagnóstico da chave
+on:
+  push:
+    branches: [claude/diag-chave]
+permissions:
+  contents: read
+jobs:
+  chave:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Projeto da chave
+        env:
+          K: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set +e
+          for api in "https://vision.googleapis.com/v1/images:annotate" "https://translation.googleapis.com/language/translate/v2"; do
+            r=$(curl -s -m 20 -X POST -H 'content-type: application/json' -H "x-goog-api-key: $K" "$api" -d '{}')
+            echo "$(echo "$api" | cut -d/ -f3): $(echo "$r" | grep -oE 'projects?/?[ ]?[0-9]{6,}' | sort -u | tr '\n' ' ') $(echo "$r" | grep -oE '"(reason|status)": "[A-Z_]+"' | sort -u | tr '\n' ' ')"
+          done
+          g=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "x-goog-api-key: $K" "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
+          echo "Gemini responde com esta chave: HTTP $g"
