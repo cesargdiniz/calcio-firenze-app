@@ -19,6 +19,6 @@ const db = admin.firestore();
     };
   }
   console.log('DADOS_INICIO');
-  console.log(JSON.stringify(saida));
+  console.log(Buffer.from(JSON.stringify(saida)).toString('base64'));
   console.log('DADOS_FIM');
 })().catch((e) => { console.error(e); process.exit(1); });
