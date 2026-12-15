@@ -223,7 +223,7 @@ const campeoesPorCategoria = <Categoria, List<TituloTemporada>>{
       ],
       premios: [
         PremioTemporada('Melhor jogador', 'Toupeira'),
-        PremioTemporada('Artilheiro', 'MS'),
+        PremioTemporada('Artilheiro', 'MS', time: 'Sassuolo'),
         PremioTemporada('Melhor goleiro', 'Cleyton'),
       ],
     ),
