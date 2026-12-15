@@ -230,8 +230,8 @@ class _EditorState extends State<_Editor> {
   bool _salvando = false;
   String? _erro;
 
-  /// Atletas dos elencos de hoje (todas as categorias, sem as de
-  /// demonstração), para ligar cada campeão ao jogador de agora.
+  /// Atletas do elenco de hoje da mesma categoria, para ligar cada campeão
+  /// ao jogador de agora.
   List<_AtletaDeHoje>? _deHoje;
 
   @override
@@ -244,7 +244,7 @@ class _EditorState extends State<_Editor> {
     final repo = context.read<TemporadaRepository?>();
     if (repo == null) return;
     final lista = <_AtletaDeHoje>[];
-    for (final c in Categoria.values) {
+    for (final c in [widget.categoria]) {
       try {
         final d = await repo.observar(c.temporadaId).first.timeout(const Duration(seconds: 15));
         if (d.demonstracao) continue;
