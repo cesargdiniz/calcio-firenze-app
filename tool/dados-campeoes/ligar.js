@@ -4,7 +4,7 @@ const admin = require('firebase-admin');
 admin.initializeApp({ projectId: 'calcio-firenze' });
 const db = admin.firestore();
 const gravar = process.env.GRAVAR === 'true';
-const LIGACOES = [{"ano": 2024, "nome": "Marcos Júnior", "pessoaId": "com-1", "atual": "Marcos Jr. (Como 1907)"}];
+const LIGACOES = [{"ano": 2026, "nome": "Afonso", "pessoaId": "udi-85", "atual": "Jorge Afonso (Udinese)"}];
 (async () => {
   const ref = db.collection('temporadas').doc('master-2027').collection('campeoes').doc('lista');
   const doc = await ref.get();
