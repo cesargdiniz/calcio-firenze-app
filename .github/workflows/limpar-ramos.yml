@@ -1,0 +1,60 @@
+# Apaga os ramos temporários (claude/* sem PR aberto e previa-*).
+# Disparo manual: Actions › Limpar ramos temporários › Run workflow.
+# Nunca toca no main, em ramo com PR aberto nem nos ramos de "manter".
+name: Limpar ramos temporários
+
+on:
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: 'Só mostrar a lista, sem apagar'
+        type: boolean
+        default: false
+      manter:
+        description: 'Ramos para manter (separados por vírgula)'
+        type: string
+        default: 'claude/numeros-master-2027'
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: limpar-ramos
+
+jobs:
+  limpar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Limpar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SIMULAR: ${{ inputs.simular }}
+          MANTER: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          padrao="$(gh api "repos/$REPO" --jq .default_branch)"
+          abertos="$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].head.ref')"
+          apagar=()
+          while IFS= read -r ramo; do
+            [ -z "$ramo" ] && continue
+            [ "$ramo" = "$padrao" ] && continue
+            case "$ramo" in claude/*|previa-*) ;; *) continue ;; esac
+            if printf '%s\n' "$abertos" | grep -qxF -- "$ramo"; then echo "Mantido (PR aberto): $ramo"; continue; fi
+            if printf '%s\n' "${MANTER//,/$'\n'}" | sed 's/^ *//;s/ *$//' | grep -qxF -- "$ramo"; then echo "Mantido (lista): $ramo"; continue; fi
+            apagar+=("$ramo")
+          done < <(gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name')
+          echo "Ramos temporários: ${#apagar[@]}"
+          for ramo in "${apagar[@]}"; do
+            if [ "$SIMULAR" = "true" ]; then
+              echo "Apagaria: $ramo"
+            else
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$ramo" && echo "Apagado: $ramo"
+            fi
+          done
+          {
+            echo "### Ramos temporários"
+            echo "${#apagar[@]} encontrados$([ "$SIMULAR" = "true" ] && echo ' (simulação: nada apagado)')."
+            for ramo in "${apagar[@]}"; do echo "- \`$ramo\`"; done
+          } >> "$GITHUB_STEP_SUMMARY"
