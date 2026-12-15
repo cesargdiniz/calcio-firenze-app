@@ -17,7 +17,7 @@ jobs:
         run: |
           set +e
           for api in "https://vision.googleapis.com/v1/images:annotate" "https://translation.googleapis.com/language/translate/v2"; do
-            r=$(curl -s -m 20 -X POST -H 'content-type: application/json' -H "x-goog-api-key: $K" "$api" -d '{}')
+            r=$(curl -s -m 20 -X POST -H "content-type: application/json" "$api?key=$K" -d "{}")
             echo "$(echo "$api" | cut -d/ -f3): $(echo "$r" | grep -oE 'projects?/?[ ]?[0-9]{6,}' | sort -u | tr '\n' ' ') $(echo "$r" | grep -oE '"(reason|status)": "[A-Z_]+"' | sort -u | tr '\n' ' ')"
           done
           g=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "x-goog-api-key: $K" "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
