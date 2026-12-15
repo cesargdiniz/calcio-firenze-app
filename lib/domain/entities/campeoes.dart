@@ -329,15 +329,15 @@ const campeoesPorCategoria = <Categoria, List<TituloTemporada>>{
       // Azul-claro, a cor do Napoli (não está na tabela atual).
       cor: 0xFF12A0D7,
       elenco: [
-        JogadorCampeao('Elzeman Gustavo', _g, titular: true, numero: 1, curto: 'Gustavo'),
-        JogadorCampeao('Alex Sorín', _z, titular: true, numero: 3),
+        JogadorCampeao('Elzeman Gustavo', _g, titular: true, numero: 1, curto: 'Gustavo', atleta: AtletaAtual(Categoria.master, 'sam-64')),
+        JogadorCampeao('Alex Sorín', _z, titular: true, numero: 3, atleta: AtletaAtual(Categoria.master, 'fio-70')),
         JogadorCampeao('Victor Bezerra', _z, titular: true, numero: 4),
         JogadorCampeao('New', _m, titular: true, numero: 8),
         JogadorCampeao('Alessandro Melul', _m, titular: true, numero: 10),
         JogadorCampeao('Vidal', _a, titular: true, numero: 9),
         JogadorCampeao('Frhancys Harrison', null),
         JogadorCampeao('Jameson', null),
-        JogadorCampeao('Jadilson', null),
+        JogadorCampeao('Jadilson', null, atleta: AtletaAtual(Categoria.master, 'udi-25')),
         JogadorCampeao('Jonas', null),
         JogadorCampeao('Neto Martins', null),
         JogadorCampeao('Pedro Silva', null),
