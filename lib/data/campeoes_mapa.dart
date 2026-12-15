@@ -1,4 +1,5 @@
 import '../domain/entities/campeoes.dart';
+import '../domain/entities/categoria.dart';
 
 /// Título como mapa (Firestore), e de volta.
 Map<String, Object?> tituloParaMapa(TituloTemporada t) => {
@@ -14,6 +15,7 @@ Map<String, Object?> tituloParaMapa(TituloTemporada t) => {
         'titular': j.titular,
         'numero': ?j.numero,
         'curto': ?j.curto,
+        if (j.atleta case final a?) 'atleta': {'categoria': a.categoria.name, 'pessoaId': a.pessoaId},
       },
   ],
   'premios': [
@@ -37,6 +39,7 @@ TituloTemporada tituloDeMapa(Map<String, Object?> m) {
           titular: e['titular'] == true,
           numero: (e['numero'] as num?)?.toInt(),
           curto: e['curto'] as String?,
+          atleta: _atleta(e['atleta']),
         ),
     ],
     premios: [
@@ -44,4 +47,12 @@ TituloTemporada tituloDeMapa(Map<String, Object?> m) {
         PremioTemporada(p['premio']! as String, p['nome']! as String, time: p['time'] as String?),
     ],
   );
+}
+
+AtletaAtual? _atleta(Object? m) {
+  if (m is! Map) return null;
+  final c = Categoria.values.where((c) => c.name == m['categoria']).firstOrNull;
+  final id = m['pessoaId'];
+  if (c == null || id is! String || id.isEmpty) return null;
+  return AtletaAtual(c, id);
 }
