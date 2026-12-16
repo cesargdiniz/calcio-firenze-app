@@ -23,4 +23,4 @@ jobs:
           printf '%s' "$CONTA" > "$RUNNER_TEMP/conta.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/conta.json"
           trap 'rm -f "$RUNNER_TEMP/conta.json"' EXIT
-          node tool/dados-campeoes/ligar.js
+          node tool/dados-campeoes/ler.js
